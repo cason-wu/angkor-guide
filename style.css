@@ -253,3 +253,11 @@ a.ext::after{content:" ↗";font-size:.8em}
 .metarow{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin-top:.2rem}
 .metarow .timebadge{margin-top:0;flex:none}
 .metarow i{font-style:normal}
+.gembadge circle{fill:#e8a33d;stroke:#fff;stroke-width:1.6}
+.gembadge text{font-size:8px;text-anchor:middle}
+.gemlegend{padding:.1rem .8rem .25rem;font-size:.8em}
+.gemlink{display:block;text-decoration:none;color:var(--acc);font-weight:700}
+.gemrow{display:flex;gap:.6rem;align-items:flex-start;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.65rem .75rem;margin:.45rem 0;font-size:.95em;line-height:1.55;color:var(--fg)}
+.gembox{flex:none;width:24px;height:24px;border:2px solid var(--acc);border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--acc);font-weight:800;margin-top:.1rem}
+.gemrow.done{opacity:.55}
+.gemrow.done .gembox{background:var(--acc);color:var(--bg)}

@@ -414,7 +414,8 @@
       '<span class="metarow">' + timeBadge(s) + '<i>' + s.spots.length + ' 個看點' +
       (s.stay ? '・約 ' + esc(s.stay) : '') +
       ((s.must || []).length ? '・必看 ' + s.must.length : '') +
-      (dc ? '・已走 ' + dc + '/' + s.spots.length : '') + '</i></span>' +
+      (dc ? '・已走 ' + dc + '/' + s.spots.length : '') +
+      (s.gems && s.gems.gems ? '・🔍隱藏看點 ' + s.gems.gems.length : '') + '</i></span>' +
       '<div class="modebtns"><a href="#/a/' + s.slug + '/pre">📖 出發前</a>' +
       '<a class="go" href="#/a/' + s.slug + '/onsite">🚶 現場走</a></div></div></div>';
   }
@@ -487,7 +488,8 @@
       if (s.x == null || s.y == null) return;
       var on = s.region === rid && (tcat === 'all' || (s.time && s.time.cat === tcat)), n = R.slugs.indexOf(s.slug) + 1;
       var g = '<g class="mk' + (on ? '' : ' dim') + '" data-slug="' + s.slug + '" data-x="' + s.x + '" data-y="' + s.y + '"><circle r="12"/>' +
-        (on ? '<text class="n">' + n + '</text>' + label(s) : '') + '</g>';
+        (on ? '<text class="n">' + n + '</text>' + label(s) +
+          (s.gems && s.gems.gems ? '<g class="gembadge"><circle cx="10" cy="-10" r="7"/><text x="10" y="-6.5">🔍</text></g>' : '') : '') + '</g>';
       if (on) acts += g; else dims += g;
     });
     // dimmed first so active markers draw on top
@@ -498,7 +500,8 @@
       return '<div class="sc" data-slug="' + sl + '"><a class="scmain" href="#/a/' + sl + '/pre">' + (s.hero ? '<img src="' + s.hero.th + '" alt="" loading="lazy">' : '') +
         '<span class="tx"><b><span class="num">' + (i + 1) + '</span> ' + esc(s.name) +
         (s.status ? '<em class="closed">目前關閉</em>' : '') + '</b><small>' + esc(briefOne(s)) + '</small>' +
-        '<span class="metarow">' + timeBadge(s) + '<i>' + s.spots.length + ' 個看點' + (s.stay ? '・停留 ' + esc(s.stay) : '') + '</i></span></span></a>' +
+        '<span class="metarow">' + timeBadge(s) + '<i>' + s.spots.length + ' 個看點' + (s.stay ? '・停留 ' + esc(s.stay) : '') +
+        (s.gems && s.gems.gems ? '・🔍' + s.gems.gems.length : '') + '</i></span></span></a>' +
         '<div class="modebtns"><a href="#/a/' + sl + '/pre">📖 出發前</a><a class="go" href="#/a/' + sl + '/onsite">🚶 現場走</a></div></div>';
     }).join('');
     var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -510,6 +513,7 @@
       '<div class="chips timechips">' + [['all', '全部時段'], ['sunrise', '🌅 日出'], ['morning', '☀️ 上午'], ['midday', '🌞 中午'], ['afternoon', '🌤️ 下午'], ['sunset', '🌇 日落'], ['daytrip', '🚗 一日遠程']]
         .map(function (c) { return '<button class="chipbtn' + (c[0] === tcat ? ' on' : '') + '" data-tc="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
       (tcat !== 'all' && !shown.length ? '<p class="note" style="padding:0 .8rem">這個區域沒有標示該時段的景點，已顯示全部。</p>' : '') +
+      (R.slugs.some(function (sl) { return BY[sl].gems && BY[sl].gems.gems; }) ? '<p class="note gemlegend">🔍 = 這座景點有隱藏看點，點進去在「現場走」清單最後邊走邊找</p>' : '') +
       '<div class="mapwrap" id="mapw"><svg id="map" preserveAspectRatio="xMidYMid meet">' + BM + refs +
       '<g class="dims">' + dims + '</g><g class="acts">' + acts + '</g>' +
       '</svg><div class="mapbtn"><button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button><button id="zfit" aria-label="全區">⤢</button></div>' +
@@ -633,8 +637,7 @@
       if (B.skip) h += '<p><b>累了刪：</b>' + esc(B.skip) + '</p>';
       h += '<button class="rd" data-read="brief" data-label="' + esc(shortName(s.name)) + '簡介">🔊 朗讀簡介</button></div>';
       if ((s.must || []).length) {
-        if (s.gems && s.gems.gems) h += '<h2 class="sec">🔍 隱藏看點</h2><div class="card"><ul>' +
-        s.gems.gems.map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('') + '</ul></div>';
+        if (s.gems && s.gems.gems) h += '<a class="card gemlink" href="#/a/' + s.slug + '/onsite">🔍 這座有 ' + s.gems.gems.length + ' 個隱藏看點，在「現場走」清單最後，邊走邊找 ›</a>';
       h += '<h2 class="sec">必看清單</h2>' + s.must.map(function (n) { return spotRow(s, s.spots[n - 1], n - 1); }).join('');
       }
       var sp2 = storySplit(s);
@@ -671,6 +674,13 @@
       h += s.spots.map(function (sp, i) {
         return (!mustOnly || isMust(s, i + 1)) ? spotRow(s, sp, i) : '';
       }).join('');
+      if (s.gems && s.gems.gems) {
+        h += '<h2 class="sec">🔍 隱藏看點（邊走邊找）</h2>' + s.gems.gems.map(function (g, i) {
+          var done = localStorage.getItem('gem:' + s.slug + ':' + i) === '1';
+          return '<button class="gemrow' + (done ? ' done' : '') + '" data-gem="' + i + '">' +
+            '<span class="gembox">' + (done ? '✓' : '') + '</span><span>' + esc(g) + '</span></button>';
+        }).join('');
+      }
       if (s.lat) {
         var near = D.sites.filter(function (x) { return x.slug !== s.slug && x.lat; }).map(function (x) {
           var dx = (x.lon - s.lon) * 96, dy = (x.lat - s.lat) * 111;
@@ -703,6 +713,13 @@
       if (s.lat) h += '<a class="btn" target="_blank" rel="noopener" href="https://maps.apple.com/?ll=' + s.lat + ',' + s.lon + '&q=' + encodeURIComponent(shortName(s.name)) + '">📍 用 Apple 地圖導航到這裡</a>';
     }
     p.innerHTML = h;
+    $$('[data-gem]', p).forEach(function (b) {
+      b.onclick = function () {
+        var k = 'gem:' + s.slug + ':' + b.dataset.gem;
+        if (localStorage.getItem(k) === '1') localStorage.removeItem(k); else localStorage.setItem(k, '1');
+        renderPanel(s, 'onsite');
+      };
+    });
     $$('[data-mo]', p).forEach(function (b) {
       b.onclick = function () { localStorage.setItem('mustOnly', b.dataset.mo); renderPanel(s, 'onsite'); };
     });
