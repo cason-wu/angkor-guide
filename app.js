@@ -247,7 +247,7 @@
     D.sites.forEach(function (s) {
       var on = s.region === rid, n = R.slugs.indexOf(s.slug) + 1;
       var g = '<g class="mk' + (on ? '' : ' dim') + '" data-slug="' + s.slug + '" data-x="' + s.x + '" data-y="' + s.y + '"><circle r="12"/>' +
-        (on ? '<text class="n">' + n + '</text><text class="l" x="16" y="5">' + esc(shortName(s.name)) + '</text>' : '') + '</g>';
+        (on ? '<text class="n">' + n + '</text>' + label(s) : '') + '</g>';
       if (on) acts += g; else dims += g;
     });
     // dimmed first so active markers draw on top
@@ -286,6 +286,10 @@
     select(slug && BY[slug] && BY[slug].region === rid ? slug : R.slugs[0], !!slug);
     offline.render();
   }
+  var LBL = { 'phimeanakas': [-16, 5, 'end'], 'baphuon': [-16, 8, 'end'], 'victory-gate': [-16, -4, 'end'], 'elephant-terrace': [16, 12, 'start'],
+    'leper-king-terrace': [16, -2, 'start'], 'chau-say-tevoda': [16, 14, 'start'], 'thommanon': [16, -4, 'start'], 'prasat-prei': [16, 14, 'start'],
+    'banteay-prei': [-16, -2, 'end'], 'preah-ko': [16, 12, 'start'], 'bakong': [16, 8, 'start'], 'roluos': [-16, 0, 'end'], 'srah-srang': [16, 12, 'start'] };
+  function label(s) { var o = LBL[s.slug] || [16, 5, 'start']; return '<text class="l" x="' + o[0] + '" y="' + o[1] + '" text-anchor="' + o[2] + '">' + esc(shortName(s.name)) + '</text>'; }
   function shortName(n) { return n.replace(/（[^）]*）/g, '').replace(/｜.*/, ''); }
 
   // ---------------------------------------------------------------- site
