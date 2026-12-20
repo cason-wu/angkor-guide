@@ -95,7 +95,7 @@
       '<h3>離線資料</h3><div id="off-t" class="note">檢查中…</div><div class="prog"><i id="off-b"></i></div><button class="btn" id="off-go" hidden>下載全部照片供離線使用</button>' +
       '<h3>怎麼裝到 iPhone</h3><ol><li>用 Safari 打開這個網站，按分享鈕 › 加入主畫面。</li><li>從主畫面打開「吳哥導覽」，在 Wi-Fi 下等上面的離線進度到 100%。主畫面的 App 和 Safari 各存一份，要在主畫面的 App 裡下載。</li></ol>' +
       '<h3>朗讀（聽的導覽）</h3><ul><li>按任何一段的「🔊 朗讀」，用 iPhone 內建中文（台灣）語音念，不需網路。</li><li>下方黑色播放列可暫停、停止、切換語速。</li><li>沒有聲音：確認側邊靜音開關；或到 設定 › 輔助使用 › 朗讀內容 › 聲音 › 中文（台灣）下載語音。</li><li>螢幕鎖定時可能會停，聽的時候讓螢幕亮著。</li></ul>' +
-      '<h3>資料來源</h3><p class="note">景點導覽文字來自你的旅遊筆記；照片多來自 Wikimedia Commons，作者與授權列在各景點「資訊」頁。地圖底圖 © <a class="ext" target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 貢獻者（ODbL）。區域分類與建議停留時間參考 <a class="ext" target="_blank" rel="noopener" href="' + esc(D.stopasia) + '">StopAsia 包車行程</a>。開放時間、票價與修復範圍以現場公告為準。</p></div>';
+      '<h3>資料來源</h3><p class="note">景點導覽文字來自你的旅遊筆記；照片多來自 Wikimedia Commons，作者與授權在照片放大後點 ⓘ 查看。地圖底圖 © <a class="ext" target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 貢獻者（ODbL）。區域分類與建議停留時間參考 <a class="ext" target="_blank" rel="noopener" href="' + esc(D.stopasia) + '">StopAsia 包車行程</a>。開放時間、票價與修復範圍以現場公告為準。</p></div>';
     sh.hidden = false;
     sh.onclick = function (e) { if (e.target === sh || e.target.id === 'sh-x') sh.hidden = true; };
     $$('[data-f]', sh).forEach(function (b) { b.onclick = function () { fs = Math.max(14, Math.min(26, fs + parseInt(b.dataset.f, 10))); localStorage.setItem('fs', fs); applyFs(); $('#fsv').textContent = fs + 'px'; }; });
@@ -303,17 +303,19 @@
     var tabs = [['spots', '看點 ' + s.spots.length]];
     if (s.story.length || s.lead) tabs.push(['story', '故事']);
     if (s.photos.length) tabs.push(['photos', '照片 ' + s.photos.length]);
-    tabs.push(['info', '資訊']);
+    if (hasPrac(s)) tabs.push(['info', '實用']);
     if (!tabs.some(function (t) { return t[0] === tab; })) tab = 'spots';
     app.innerHTML = '<div class="bar"><a class="ib" href="#/r/' + s.region + '/' + slug + '" aria-label="回地圖">‹ 地圖</a><span class="t">' + esc(shortName(s.name)) + '</span>' +
       '<a class="ib" ' + (prev ? 'href="#/a/' + prev + '/' + tab + '"' : 'disabled') + ' aria-label="上一個景點">‹</a>' +
       '<a class="ib" ' + (nxt ? 'href="#/a/' + nxt + '/' + tab + '"' : 'disabled') + ' aria-label="下一個景點">›</a>' +
       '<button class="ib" id="gear" aria-label="設定">⚙︎</button></div>' +
       '<div class="hero" style="background-image:url(\'' + (s.hero ? s.hero.src : '') + '\')"><div class="ht"><h1>' + esc(s.name) + '</h1>' +
-      (s.sub ? '<p>' + esc(s.sub) + '</p>' : '') + '<span class="chip">' + esc(R.name) + ' ' + (i + 1) + '/' + L.length + '</span>' + (s.stay ? '<span class="chip">建議停留 ' + esc(s.stay) + '</span>' : '') + '</div></div>' +
+      (s.sub ? '<p>' + esc(s.sub) + '</p>' : '') + '<span class="chip">' + esc(R.name) + ' ' + (i + 1) + '/' + L.length + '</span>' + (s.stay ? '<span class="chip">建議停留 ' + esc(s.stay) + '</span>' : '') + '</div>' +
+      (s.hero && credit(s.hero.src) ? '<button class="cr" data-cr="' + s.hero.src + '" aria-label="照片來源">ⓘ</button>' : '') + '</div>' +
       '<div class="stabs">' + tabs.map(function (t) { return '<button class="stab' + (t[0] === tab ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="panel" id="panel"></div>';
     $('#gear').onclick = openSheet;
+    bindCredits(app);
     $$('.stab').forEach(function (b) { b.onclick = function () { history.replaceState(null, '', '#/a/' + slug + '/' + b.dataset.t); renderPanel(s, b.dataset.t); $$('.stab').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     renderPanel(s, tab);
     window.scrollTo(0, 0);
@@ -368,19 +370,27 @@
           '<button class="rd" data-read="st' + i + '" data-label="' + esc(st.h) + '">🔊 朗讀這段</button>' + st.html + '</div></details>';
       }).join('');
     } else if (tab === 'photos') {
-      h += '<div class="grid">' + s.photos.map(function (ph, i) { return '<img src="' + ph.th + '" alt="' + esc(ph.alt) + '" loading="lazy" data-g="' + i + '">'; }).join('') + '</div>';
-      if (s.maps.length) h += '<h3>位置圖</h3>' + s.maps.map(function (m, i) { return '<figure><img src="' + m.src + '" alt="' + esc(m.alt) + '" data-m="' + i + '"><figcaption>' + esc(m.alt) + '</figcaption></figure>'; }).join('');
+      h += '<p class="note">這些照片沒有對應到單一看點。點照片看大圖，ⓘ 是作者與授權。</p>';
+      h += '<div class="grid">' + s.photos.map(function (ph, i) { return '<img src="' + ph.th + '" alt="' + esc(capt(ph.alt)) + '" loading="lazy" data-g="' + i + '">'; }).join('') + '</div>';
     } else {
-      if (s.sa) h += '<details class="acc" open><summary><b>StopAsia 包車業者的補充</b><small>建議停留時間與現場重點</small></summary><div class="in">' + s.sa + '</div></details>';
-      h += s.maps.slice(0, 1).map(function (m) { return '<figure><img src="' + m.src + '" alt="' + esc(m.alt) + '" data-m="0"><figcaption>' + esc(m.alt) + '</figcaption></figure>'; }).join('');
-      h += s.info.map(function (it) { return '<details class="acc"><summary><b>' + esc(it.h) + '</b></summary><div class="in">' + it.html + '</div></details>'; }).join('');
-      if (s.lat) h += '<p class="note">座標 ' + s.lat.toFixed(5) + ', ' + s.lon.toFixed(5) + '・<a class="ext" target="_blank" rel="noopener" href="https://maps.apple.com/?ll=' + s.lat + ',' + s.lon + '&q=' + encodeURIComponent(shortName(s.name)) + '">用 Apple 地圖開啟</a></p>';
+      var P = s.prac || {};
+      if (P['重點']) h += '<div class="card pr"><b>一句話重點</b><p>' + P['重點'] + '</p></div>';
+      var finds = P['現場找'] || [];
+      var tipSpots = s.spots.map(function (sp, i) { return sp.tips && sp.tips.length ? i + 1 : 0; }).filter(Boolean);
+      if (finds.length || tipSpots.length) {
+        h += '<div class="card pr"><b>現場可以找</b><ul>' + finds.map(function (t) { return '<li>' + t + '</li>'; }).join('') +
+          tipSpots.map(function (n) { var sp = s.spots[n - 1]; return '<li>' + sp.tips.join('；') + ' <a href="#/a/' + s.slug + '/s/' + n + '">→ 看點 ' + n + '</a></li>'; }).join('') + '</ul></div>';
+      }
+      if (P['提醒']) h += '<div class="card pr"><b>提醒</b><p>' + P['提醒'] + '</p></div>';
+      if (P['規範']) h += '<details class="acc"><summary><b>參觀規範</b><small>服裝、行為與限制</small></summary><div class="in">' + P['規範'] + '</div></details>';
+      if (P['重點'] || P['提醒'] || finds.length || tipSpots.length) h += '<p class="note">重點、現場可以找與提醒整理自 <a class="ext" target="_blank" rel="noopener" href="' + esc(D.stopasia) + '">StopAsia 包車業者介紹</a>，未另行查證；開放時間與封閉範圍以現場公告為準。</p>';
+      if (s.lat) h += '<a class="btn" target="_blank" rel="noopener" href="https://maps.apple.com/?ll=' + s.lat + ',' + s.lon + '&q=' + encodeURIComponent(shortName(s.name)) + '">📍 用 Apple 地圖導航到這裡</a>';
     }
     p.innerHTML = h;
     $$('[data-g]', p).forEach(function (im) { im.onclick = function () { lightbox(s.photos, +im.dataset.g); }; });
     $$('[data-ov]', p).forEach(function (im) { im.onclick = function () { lightbox([{ src: im.getAttribute('src'), alt: '位置圖' }], 0); }; });
-    $$('[data-m]', p).forEach(function (im) { im.onclick = function () { lightbox(s.maps, +im.dataset.m); }; });
     $$('figure img[data-zoom]', p).forEach(function (im) { im.onclick = function () { lightbox([{ src: im.getAttribute('src'), alt: im.alt }], 0); }; });
+    $$('figure figcaption', p).forEach(function (fc) { fc.textContent = capt(fc.textContent); });
   }
 
   // ---------------------------------------------------------------- spots carousel
@@ -390,16 +400,17 @@
     n = Math.max(1, Math.min(s.spots.length, n || 1));
     var slides = s.spots.map(function (sp, i) {
       var pics = sp.imgs.length ? '<div class="pics' + (sp.imgs.length > 1 ? ' many' : '') + '">' + sp.imgs.map(function (im, j) { return '<img src="' + im.src + '" alt="' + esc(im.alt) + '" data-i="' + i + '" data-j="' + j + '">'; }).join('') + '</div>' +
-        '<div class="cap">' + esc(sp.imgs[0].alt) + (sp.imgs.length > 1 ? '（左右滑看 ' + sp.imgs.length + ' 張）' : '') + '</div>' : '';
+        '<div class="cap">' + esc(capt(sp.imgs[0].alt)) + (sp.imgs.length > 1 ? '（左右滑看 ' + sp.imgs.length + ' 張）' : '') + '</div>' : '';
       var loc = '';
-      if (sp.loc && s.views && s.views[sp.loc.v]) {
+      if (sp.loc && sp.loc.id != null && s.views && s.views[sp.loc.v]) {
         var v = s.views[sp.loc.v], has = sp.loc.id != null;
         loc = '<div class="loc"><div class="locmap" data-i="' + i + '" data-src="' + v.src + '" data-w="' + v.w + '" data-h="' + v.h + '"' +
           (has ? ' data-x="' + sp.loc.x + '" data-y="' + sp.loc.y + '"' : '') + '>' + (has ? '<i class="ring"></i>' : '') + '<span class="zm">⤢ 看全圖</span></div>' +
-          '<div class="cap">' + (has ? '📍 這個看點在圖上 <b>' + esc(sp.loc.id) + '</b>：' + esc(sp.loc.label) + '（編號是區域，不是精確機位）' : '📍 位置圖：這個看點沒有單獨編號，請對照全圖') + '</div></div>';
+          '<div class="cap">📍 ' + esc(sp.loc.label) + '（大約範圍，不是精確拍照點）</div></div>';
       }
       return '<section class="sl">' + pics + '<div class="bd" id="sp' + i + '"><h2><span class="num">' + (i + 1) + '</span><span>' + esc(sp.h) + '</span></h2>' +
-        '<button class="rd" data-read="sp' + i + '" data-label="' + esc(sp.h) + '">🔊 朗讀這個看點</button>' + loc + sp.html +
+        '<button class="rd" data-read="sp' + i + '" data-label="' + esc(sp.h) + '">🔊 朗讀這個看點</button>' + loc +
+        (sp.tips && sp.tips.length ? '<div class="tip"><b>現場可以找</b><ul>' + sp.tips.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul><small>整理自 StopAsia 包車業者介紹</small></div>' : '') + sp.html +
         (sp.stories || []).map(function (st, k) {
           return '<details class="acc"><summary><b>相關故事：' + esc(st.h) + '</b><small>' + esc(st.pv) + '</small></summary><div class="in" id="sps' + i + '_' + k + '">' +
             '<button class="rd" data-read="sps' + i + '_' + k + '" data-label="' + esc(st.h) + '">🔊 朗讀這段</button>' + st.html + '</div></details>';
@@ -441,20 +452,43 @@
     requestAnimationFrame(layoutLoc);
     window.addEventListener('resize', layoutLoc);
     $$('.pics img', car).forEach(function (im) { im.onclick = function () { var sp = s.spots[+im.dataset.i]; lightbox(sp.imgs, +im.dataset.j); }; });
+    $$('figure img[data-zoom]', car).forEach(function (im) { im.onclick = function () { lightbox([{ src: im.getAttribute('src'), alt: im.alt }], 0); }; });
+    $$('figure figcaption', car).forEach(function (fc) { fc.textContent = capt(fc.textContent); });
   }
 
   // ---------------------------------------------------------------- lightbox
   function lightbox(list, i) {
     var d = document.createElement('div'); d.className = 'lb';
     d.innerHTML = '<span class="ct" id="lbc"></span><button class="x" aria-label="關閉">✕</button><div class="car" id="lbcar">' +
-      list.map(function (p) { return '<section class="sl"><img src="' + p.src + '" alt=""><div class="cap">' + esc(p.alt) + '</div></section>'; }).join('') + '</div>';
+      list.map(function (p) {
+        var c = credit(p.src);
+        return '<section class="sl"><img src="' + p.src + '" alt=""><div class="cap">' + esc(capt(p.alt)) +
+          (c ? ' <button class="crb" aria-label="照片來源">ⓘ</button><span class="crt" hidden>' + c + '</span>' : '') + '</div></section>';
+      }).join('') + '</div>';
     document.body.appendChild(d);
     var car = $('#lbcar', d);
     function upd() { var k = Math.round(car.scrollLeft / car.clientWidth); $('#lbc', d).textContent = list.length > 1 ? (k + 1) + ' / ' + list.length : ''; }
     requestAnimationFrame(function () { car.scrollLeft = i * car.clientWidth; upd(); });
     car.addEventListener('scroll', upd);
     $('.x', d).onclick = function () { d.remove(); };
+    $$('.crb', d).forEach(function (b) { b.onclick = function () { var t = b.nextElementSibling; t.hidden = !t.hidden; }; });
   }
+  function capt(a) { return String(a || '').replace(/^(照片|圖)\s*\d+\s*[：:]\s*/, ''); }
+  function credit(src) {
+    var c = D.credits && D.credits[src]; if (!c) return '';
+    return '📷 ' + esc(c[0]) + (c[1] ? '・' + esc(c[1]) : '') + (c[2] ? '・<a class="ext" target="_blank" rel="noopener" href="' + esc(c[2]) + '">原始頁面</a>' : '');
+  }
+  function bindCredits(root) {
+    $$('[data-cr]', root).forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        var old = $('.crpop', root); if (old) { old.remove(); return; }
+        var p = document.createElement('div'); p.className = 'crpop'; p.innerHTML = credit(b.dataset.cr);
+        b.parentNode.appendChild(p);
+      };
+    });
+  }
+  function hasPrac(s) { var p = s.prac || {}; return !!(p['重點'] || p['提醒'] || (p['現場找'] || []).length || p['規範'] || s.lat); }
 
   // ---------------------------------------------------------------- swipe between sites (on hero)
   function swipeNav(root, prevH, nextH, sel) {

@@ -133,3 +133,17 @@ a.ext::after{content:" ↗";font-size:.8em}
 .opin{position:absolute;transform:translate(-50%,-50%);min-width:30px;height:30px;padding:0 .45rem;border-radius:99px;background:#d0342c;color:#fff;font-weight:700;font-size:14px;line-height:26px;text-align:center;text-decoration:none;border:2px solid #fff;box-shadow:0 2px 6px #0005;white-space:nowrap}
 .omnote{margin:.2rem 0 .6rem;font-size:.78em}
 .spl small.wh{color:var(--acc);margin-top:.15rem}
+/* photo credits: tap ⓘ instead of a separate source page */
+.hero .cr{position:absolute;right:.6rem;bottom:.6rem;z-index:2;width:30px;height:30px;border-radius:50%;border:0;background:#0008;color:#fff;font-size:16px}
+.crpop{position:absolute;right:.6rem;bottom:2.9rem;z-index:3;max-width:80%;background:#000c;color:#fff;font-size:.78em;line-height:1.45;padding:.45rem .6rem;border-radius:10px}
+.crpop a,.lb .crt a{color:#ffd9a8}
+.lb .crb{border:0;background:#fff3;color:#fff;border-radius:50%;width:26px;height:26px;margin-left:.3rem}
+.lb .crt{display:block;margin-top:.3rem;font-size:.85em;opacity:.9}
+.lb .crt[hidden]{display:none}
+/* practical tab and spot tips */
+.card.pr b{display:block;margin-bottom:.25rem;color:var(--acc,#b6532f)}
+.card.pr p{margin:0;line-height:1.6}
+.card.pr ul,.tip ul{margin:.2rem 0 0;padding-left:1.2rem;line-height:1.6}
+.tip{background:#fbf1e6;border-left:4px solid #b6532f;border-radius:10px;padding:.55rem .75rem;margin:.6rem 0}
+.tip small{color:var(--mut);font-size:.75em}
+.btn{display:block;text-align:center;margin:.8rem 0;padding:.7rem;border-radius:12px;background:#b6532f;color:#fff;text-decoration:none;font-weight:600}
