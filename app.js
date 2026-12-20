@@ -27,12 +27,12 @@
     var seen = {};
     return synth.getVoices().filter(function (x) {
       if (!/^(zh|cmn|yue)/i.test(vlang(x)) || NOVELTY.test(x.name.trim())) return false;
-      var k = x.name + '|' + vlang(x); if (seen[k]) return false; seen[k] = 1; return true;
+      var k = x.voiceURI || (x.name + '|' + vlang(x)); if (seen[k]) return false; seen[k] = 1; return true;
     });
   }
   function vScore(x) {
     var l = vlang(x), sc = 0;
-    if (GOOD.test(x.name)) sc += 100;
+    if (GOOD.test(x.name) || GOOD.test(x.voiceURI || '')) sc += 100;
     if (/^(zh-TW|cmn-Hant-TW|zh-Hant)/i.test(l)) sc += 40; else if (/^(zh-CN|cmn)/i.test(l)) sc += 20; else if (/^(zh-HK|yue)/i.test(l)) sc += 5;
     if (/Meijia|美佳/.test(x.name)) sc += 6;
     if (x.localService) sc += 2;
@@ -41,7 +41,7 @@
   function vLabel(x) {
     var l = vlang(x);
     var where = /TW|Hant/i.test(l) ? '台灣國語' : /HK|yue/i.test(l) ? '粵語' : /CN|cmn|Hans/i.test(l) ? '中國普通話' : l;
-    return { name: x.name.replace(/\s*\(.*?\)\s*$/, '') || x.name, where: where, good: GOOD.test(x.name) };
+    return { name: x.name, where: where, good: GOOD.test(x.name) || GOOD.test(x.voiceURI || '') };
   }
   function pickVoice() {
     var vs = zhVoices(); if (!vs.length) return;
@@ -411,9 +411,10 @@
       (s.hero ? '<img src="' + s.hero.th + '" alt="" loading="lazy">' : '<span class="ph">🏛</span>') +
       '<div class="scb"><b>' + esc(s.name) + (s.status ? '<em class="closed">目前關閉</em>' : '') + '</b>' +
       '<small>' + esc(briefOne(s)) + '</small>' +
-      '<i>' + s.spots.length + ' 個看點' + (s.stay ? '・約 ' + esc(s.stay) : '') + '</i>' + timeBadge(s) + '<i>' +
+      '<span class="metarow">' + timeBadge(s) + '<i>' + s.spots.length + ' 個看點' +
+      (s.stay ? '・約 ' + esc(s.stay) : '') +
       ((s.must || []).length ? '・必看 ' + s.must.length : '') +
-      (dc ? '・已走 ' + dc + '/' + s.spots.length : '') + '</i>' +
+      (dc ? '・已走 ' + dc + '/' + s.spots.length : '') + '</i></span>' +
       '<div class="modebtns"><a href="#/a/' + s.slug + '/pre">📖 出發前</a>' +
       '<a class="go" href="#/a/' + s.slug + '/onsite">🚶 現場走</a></div></div></div>';
   }
@@ -497,7 +498,7 @@
       return '<div class="sc" data-slug="' + sl + '"><a class="scmain" href="#/a/' + sl + '/pre">' + (s.hero ? '<img src="' + s.hero.th + '" alt="" loading="lazy">' : '') +
         '<span class="tx"><b><span class="num">' + (i + 1) + '</span> ' + esc(s.name) +
         (s.status ? '<em class="closed">目前關閉</em>' : '') + '</b><small>' + esc(briefOne(s)) + '</small>' +
-        '<i>' + s.spots.length + ' 個看點' + (s.stay ? '・停留 ' + esc(s.stay) : '') + '</i>' + timeBadge(s) + '</span></a>' +
+        '<span class="metarow">' + timeBadge(s) + '<i>' + s.spots.length + ' 個看點' + (s.stay ? '・停留 ' + esc(s.stay) : '') + '</i></span></span></a>' +
         '<div class="modebtns"><a href="#/a/' + sl + '/pre">📖 出發前</a><a class="go" href="#/a/' + sl + '/onsite">🚶 現場走</a></div></div>';
     }).join('');
     var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);

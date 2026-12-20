@@ -121,6 +121,9 @@ def main():
         hero = site.get("hero") or {}
         if illust.search(hero.get("alt", "")):
             real = [ph for ph in site.get("photos") or [] if not illust.search(ph.get("alt", ""))]
+            if not real:
+                real = [im for sp in site["spots"] for im in sp.get("imgs") or []
+                        if not illust.search(im.get("alt", ""))]
             if real:
                 site["hero"] = real[0]
         if "brief" not in site:

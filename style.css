@@ -250,3 +250,6 @@ a.ext::after{content:" ↗";font-size:.8em}
 @media (max-width:400px), (max-height:720px){
   .sl .pics img{height:27vh}
 }
+.metarow{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin-top:.2rem}
+.metarow .timebadge{margin-top:0;flex:none}
+.metarow i{font-style:normal}
