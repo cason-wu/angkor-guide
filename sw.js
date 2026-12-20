@@ -1,4 +1,4 @@
-const VERSION='57b2a78b3c';
+const VERSION='409a60b72a';
 const CACHE='angkor-'+VERSION;
 const CORE=["./", "app.js", "basemap.svg", "data.json", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest", "style.css", "precache.json"];
 self.addEventListener('install',e=>{

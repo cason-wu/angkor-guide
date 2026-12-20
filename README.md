@@ -37,3 +37,23 @@
 - 老法國區（老市場）：Radosław Botev，CC BY 3.0
 - 吳哥藝術學校：Piseth1，CC BY-SA 3.0
 - 金邊皇宮：Jean-Pierre Dalbéra，CC BY 2.0；銀閣寺：plusgood，CC BY 2.0
+- angkor-thom-x1.svg — Marcin Konsek, CC BY-SA 4.0, Wikimedia Commons (File:2016 Angkor, Angkor Thom, Brama południowa (21).jpg)
+- angkor-thom-x2.svg — Marcin Konsek, CC BY-SA 4.0, Wikimedia Commons (File:2016 Angkor, Angkor Thom, Brama południowa (26).jpg)
+- banteay-srei-x1.svg — Anandajoti, CC BY-SA 3.0, Wikimedia Commons (File:016 Banteay Srei Temple Pediment.jpg)
+- banteay-srei-x2.svg — Photo Dharma from Penang, Malaysia, CC BY 2.0, Wikimedia Commons (File:Banteay Srei - 010 Temple Pediment (8581444453).jpg)
+- beng-mealea-x1.svg — Gary Todd, CC0, Wikimedia Commons (File:Ancient Khmer Temple of Beng Mealea - c.jpg)
+- beng-mealea-x2.svg — Gary Todd, CC0, Wikimedia Commons (File:Ancient Khmer Temple of Beng Mealea - l.jpg)
+- chau-say-tevoda-x1.svg — Marcin Konsek, CC BY-SA 4.0, Wikimedia Commons (File:2016 Angkor, Chau Say Tevoda (06).jpg)
+- chau-say-tevoda-x2.svg — Diego Delso, CC BY-SA 3.0, Wikimedia Commons (File:Chao Say Tevoda, Angkor, Camboya, 2013-08-16, DD 01.JPG)
+- east-mebon-x1.svg — McKay Savage from London, UK, CC BY 2.0, Wikimedia Commons (File:Cambodia 08 - 196 - East Mebon (3239710092).jpg)
+- east-mebon-x2.svg — L-Bit, CC BY-SA 4.0, Wikimedia Commons (File:Elephant statue East Mebon.jpg)
+- elephant-terrace-x1.svg — PIERRE ANDRE LECLERCQ, CC BY-SA 4.0, Wikimedia Commons (File:Angkor.- La terrasse des Éléphants.jpg)
+- elephant-terrace-x2.svg — Gary Todd from Xinzheng, China, CC0, Wikimedia Commons (File:Terrace of the Elephants, Angkor Thom (9725655965).jpg)
+- kbal-spean-x1.svg — Prerit https://www.flickr.com/people/prerit/, CC BY-SA 2.0, Wikimedia Commons (File:KbalSpean.jpg)
+- kbal-spean-x2.svg — Gary Todd from Xinzheng, China, CC0, Wikimedia Commons (File:Kbal Spean (9720671651).jpg)
+- lolei-x1.svg — Jean-Pierre Dalbéra from Paris, France, CC BY 2.0, Wikimedia Commons (File:Linteau du temple Lolei (Angkor) (6969559265).jpg)
+- pre-rup-x1.svg — CEphoto, Uwe Aranas, CC BY-SA 3.0, Wikimedia Commons (File:Angkor SiemReap Cambodia Pre Rup-01.jpg)
+- pre-rup-x2.svg — Diego Delso, CC BY-SA 3.0, Wikimedia Commons (File:Pre Rup, Angkor, Camboya, 2013-08-16, DD 13.JPG)
+- preah-khan-x1.svg — Jean-Pierre Dalbéra from Paris, France, CC BY 2.0, Wikimedia Commons (File:Bornes de la chaussée est (Preah Khan, Angkor) (6836883130).jpg)
+- ta-prohm-x1.svg — Greg Willis from Denver, CO, usa, CC BY-SA 2.0, Wikimedia Commons (File:Ta Prohm - Hall of Dancers (4203844508).jpg)
+- ta-prohm-x2.svg — Greg Willis from Denver, CO, usa, CC BY-SA 2.0, Wikimedia Commons (File:Ta Prohm - Hall of Dancers Detail (4203845208).jpg)

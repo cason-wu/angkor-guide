@@ -57,6 +57,8 @@ def main():
     curation = json.loads((ROOT / "tools/curation.json").read_text(encoding="utf-8"))
     times = json.loads((ROOT / "tools/times.json").read_text(encoding="utf-8"))
     gems = json.loads((ROOT / "tools/gems.json").read_text(encoding="utf-8"))
+    _si = ROOT / "tools/spotimgs.json"
+    spotimgs = json.loads(_si.read_text(encoding="utf-8")) if _si.exists() else {}
     newsites = json.loads((ROOT / "tools/newsites.json").read_text(encoding="utf-8"))
     # Append extra sites (city / Tonle Sap / Phnom Penh) once, idempotently.
     extra_slugs = []
@@ -114,6 +116,13 @@ def main():
             site["time"] = times[site["slug"]]
         if site["slug"] in gems:
             site["gems"] = gems[site["slug"]]
+        pool = spotimgs.get(site["slug"]) or []
+        k = 0
+        for spot in site["spots"]:
+            if pool and not spot.get("imgs"):
+                im = dict(pool[k % len(pool)]); k += 1
+                im["alt"] = "照片：" + spot["h"]
+                spot["imgs"] = [im]
         # On site, the real photo comes first; story illustrations after.
         for spot in site["spots"]:
             spot["imgs"] = sorted(spot.get("imgs") or [],
