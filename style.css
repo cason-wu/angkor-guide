@@ -122,3 +122,9 @@ a.ext::after{content:" ↗";font-size:.8em}
 .prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
 .btn{border:0;background:var(--acc);color:var(--bg);border-radius:10px;padding:.5rem .9rem;font-weight:700}
 .toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(3.4rem + var(--sat));z-index:65;background:var(--fg);color:var(--bg);font-size:13px;padding:.35rem .8rem;border-radius:99px;opacity:.92}
+.loc{margin:.3rem 0 .6rem}
+.locmap{position:relative;width:100%;border-radius:12px;border:1px solid var(--line);background-color:#f5f4ed;background-repeat:no-repeat;overflow:hidden;cursor:zoom-in}
+.locmap .ring{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:4px solid #e0392b;box-shadow:0 0 0 3px #fff9;animation:pulse 1.6s ease-out infinite;pointer-events:none}
+@keyframes pulse{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.5);opacity:.15}}
+.locmap .zm{position:absolute;right:.4rem;bottom:.4rem;font-size:12px;background:#000a;color:#fff;border-radius:99px;padding:.05rem .55rem}
+.loc .cap{font-size:.8em;color:var(--mut);line-height:1.5;margin-top:.3rem}

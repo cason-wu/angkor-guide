@@ -356,8 +356,15 @@
     var slides = s.spots.map(function (sp, i) {
       var pics = sp.imgs.length ? '<div class="pics' + (sp.imgs.length > 1 ? ' many' : '') + '">' + sp.imgs.map(function (im, j) { return '<img src="' + im.src + '" alt="' + esc(im.alt) + '" data-i="' + i + '" data-j="' + j + '">'; }).join('') + '</div>' +
         '<div class="cap">' + esc(sp.imgs[0].alt) + (sp.imgs.length > 1 ? '（左右滑看 ' + sp.imgs.length + ' 張）' : '') + '</div>' : '';
+      var loc = '';
+      if (sp.loc && s.views && s.views[sp.loc.v]) {
+        var v = s.views[sp.loc.v], has = sp.loc.id != null;
+        loc = '<div class="loc"><div class="locmap" data-i="' + i + '" data-src="' + v.src + '" data-w="' + v.w + '" data-h="' + v.h + '"' +
+          (has ? ' data-x="' + sp.loc.x + '" data-y="' + sp.loc.y + '"' : '') + '>' + (has ? '<i class="ring"></i>' : '') + '<span class="zm">⤢ 看全圖</span></div>' +
+          '<div class="cap">' + (has ? '📍 這個看點在圖上 <b>' + esc(sp.loc.id) + '</b>：' + esc(sp.loc.label) + '（編號是區域，不是精確機位）' : '📍 位置圖：這個看點沒有單獨編號，請對照全圖') + '</div></div>';
+      }
       return '<section class="sl">' + pics + '<div class="bd" id="sp' + i + '"><h2><span class="num">' + (i + 1) + '</span><span>' + esc(sp.h) + '</span></h2>' +
-        '<button class="rd" data-read="sp' + i + '" data-label="' + esc(sp.h) + '">🔊 朗讀這個看點</button>' + sp.html + '</div></section>';
+        '<button class="rd" data-read="sp' + i + '" data-label="' + esc(sp.h) + '">🔊 朗讀這個看點</button>' + loc + sp.html + '</div></section>';
     }).join('');
     app.innerHTML = '<div class="spv"><div class="bar"><a class="ib" href="#/a/' + slug + '/spots" aria-label="回景點">✕</a><span class="t" id="spt"></span><button class="ib" id="sprev" aria-label="上一個看點">‹</button><button class="ib" id="snext" aria-label="下一個看點">›</button></div>' +
       '<div class="car" id="car">' + slides + '</div><div class="swipehint">左右滑動切換看點</div><div class="dots" id="dots">' + s.spots.map(function () { return '<i></i>'; }).join('') + '</div></div>';
@@ -377,6 +384,23 @@
     function go(i) { car.scrollTo({ left: i * car.clientWidth, behavior: 'smooth' }); }
     $('#sprev').onclick = function () { go(Math.max(0, cur - 1)); };
     $('#snext').onclick = function () { go(Math.min(s.spots.length - 1, cur + 1)); };
+    function layoutLoc() {
+      $$('.locmap', car).forEach(function (m) {
+        var W = +m.dataset.w, H = +m.dataset.h, cw = m.clientWidth, has = m.dataset.x != null;
+        if (!cw) return;
+        var sc = has ? (cw * 2.2) / W : cw / W, bw = W * sc, bh = H * sc, ch = has ? Math.min(cw * 0.72, 300) : bh;
+        m.style.height = ch + 'px'; m.style.backgroundImage = 'url(' + m.dataset.src + ')'; m.style.backgroundSize = bw + 'px ' + bh + 'px';
+        if (has) {
+          var mx = +m.dataset.x * bw, my = +m.dataset.y * bh;
+          var ox = Math.max(0, Math.min(bw - cw, mx - cw / 2)), oy = Math.max(0, Math.min(bh - ch, my - ch / 2));
+          m.style.backgroundPosition = (-ox) + 'px ' + (-oy) + 'px';
+          var r = $('.ring', m); r.style.left = (mx - ox) + 'px'; r.style.top = (my - oy) + 'px';
+        } else m.style.backgroundPosition = '0 0';
+        m.onclick = function () { lightbox([{ src: m.dataset.src, alt: m.nextElementSibling ? m.nextElementSibling.textContent : '' }], 0); };
+      });
+    }
+    requestAnimationFrame(layoutLoc);
+    window.addEventListener('resize', layoutLoc);
     $$('.pics img', car).forEach(function (im) { im.onclick = function () { var sp = s.spots[+im.dataset.i]; lightbox(sp.imgs, +im.dataset.j); }; });
   }
 
