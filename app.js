@@ -300,7 +300,11 @@
     tab = tab || 'spots';
     var L = regionList(s), i = L.indexOf(slug), prev = L[i - 1], nxt = L[i + 1];
     var R = D.regions.filter(function (r) { return r.id === s.region; })[0];
-    var tabs = [['spots', '看點 ' + s.spots.length], ['story', '故事'], ['photos', '照片 ' + s.photos.length], ['info', '資訊']];
+    var tabs = [['spots', '看點 ' + s.spots.length]];
+    if (s.story.length || s.lead) tabs.push(['story', '故事']);
+    if (s.photos.length) tabs.push(['photos', '照片 ' + s.photos.length]);
+    tabs.push(['info', '資訊']);
+    if (!tabs.some(function (t) { return t[0] === tab; })) tab = 'spots';
     app.innerHTML = '<div class="bar"><a class="ib" href="#/r/' + s.region + '/' + slug + '" aria-label="回地圖">‹ 地圖</a><span class="t">' + esc(shortName(s.name)) + '</span>' +
       '<a class="ib" ' + (prev ? 'href="#/a/' + prev + '/' + tab + '"' : 'disabled') + ' aria-label="上一個景點">‹</a>' +
       '<a class="ib" ' + (nxt ? 'href="#/a/' + nxt + '/' + tab + '"' : 'disabled') + ' aria-label="下一個景點">›</a>' +
@@ -342,7 +346,8 @@
       if (vlist.length) h += '<p class="note omnote">紅色數字＝下面的看點編號，點數字直接打開。圖上原有的小編號是區域代號。</p>';
       h += s.spots.map(function (sp, i) {
         var im = sp.imgs[0];
-        var where = sp.loc && sp.loc.id != null ? '📍 ' + esc(sp.loc.label) : '📍 圖上沒有單獨標號，看內文描述';
+        var where = (sp.loc && sp.loc.id != null ? '📍 ' + esc(sp.loc.label) : '📍 圖上沒有單獨標號，看內文描述') +
+          (sp.stories && sp.stories.length ? '・含 ' + sp.stories.length + ' 段故事' : '') + (sp.imgs.length > 1 ? '・' + sp.imgs.length + ' 張照片' : '');
         return '<a class="spl" href="#/a/' + s.slug + '/s/' + (i + 1) + '">' + (im ? '<img src="' + im.th + '" alt="" loading="lazy">' : '<span class="ph">' + (i + 1) + '</span>') +
           '<span><b><span class="num">' + (i + 1) + '</span> ' + esc(sp.h) + '</b><small>' + esc(sp.pv) + '</small><small class="wh">' + where + '</small></span></a>';
       }).join('');
@@ -387,7 +392,11 @@
           '<div class="cap">' + (has ? '📍 這個看點在圖上 <b>' + esc(sp.loc.id) + '</b>：' + esc(sp.loc.label) + '（編號是區域，不是精確機位）' : '📍 位置圖：這個看點沒有單獨編號，請對照全圖') + '</div></div>';
       }
       return '<section class="sl">' + pics + '<div class="bd" id="sp' + i + '"><h2><span class="num">' + (i + 1) + '</span><span>' + esc(sp.h) + '</span></h2>' +
-        '<button class="rd" data-read="sp' + i + '" data-label="' + esc(sp.h) + '">🔊 朗讀這個看點</button>' + loc + sp.html + '</div></section>';
+        '<button class="rd" data-read="sp' + i + '" data-label="' + esc(sp.h) + '">🔊 朗讀這個看點</button>' + loc + sp.html +
+        (sp.stories || []).map(function (st, k) {
+          return '<details class="acc"><summary><b>相關故事：' + esc(st.h) + '</b><small>' + esc(st.pv) + '</small></summary><div class="in" id="sps' + i + '_' + k + '">' +
+            '<button class="rd" data-read="sps' + i + '_' + k + '" data-label="' + esc(st.h) + '">🔊 朗讀這段</button>' + st.html + '</div></details>';
+        }).join('') + '</div></section>';
     }).join('');
     app.innerHTML = '<div class="spv"><div class="bar"><a class="ib" href="#/a/' + slug + '/spots" aria-label="回景點">✕</a><span class="t" id="spt"></span><button class="ib" id="sprev" aria-label="上一個看點">‹</button><button class="ib" id="snext" aria-label="下一個看點">›</button></div>' +
       '<div class="car" id="car">' + slides + '</div><div class="swipehint">左右滑動切換看點</div><div class="dots" id="dots">' + s.spots.map(function () { return '<i></i>'; }).join('') + '</div></div>';
