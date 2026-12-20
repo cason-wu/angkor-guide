@@ -20,9 +20,15 @@
   // voices: prefer enhanced / natural Mandarin (Taiwan); the user's pick is remembered
   var GOOD = /Enhanced|Premium|增強|高品質|優化|Natural|Neural|Online|Siri/i;
   function vlang(x) { return String(x.lang || '').replace('_', '-'); }
+  // iOS also ships Eloquence voices (Eddy, Flo, Grandma…) and novelty voices in every language; hide them
+  var NOVELTY = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Fred|Good News|Jester|Junior|Kathy|Organ|Pipe Organ|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox|Hysterical|Deranged|奶奶|爺爺|祖母|祖父)(\b|\s|（|\(|$)/i;
   function zhVoices() {
     if (!synth) return [];
-    return synth.getVoices().filter(function (x) { return /^(zh|cmn|yue)/i.test(vlang(x)); });
+    var seen = {};
+    return synth.getVoices().filter(function (x) {
+      if (!/^(zh|cmn|yue)/i.test(vlang(x)) || NOVELTY.test(x.name.trim())) return false;
+      var k = x.name + '|' + vlang(x); if (seen[k]) return false; seen[k] = 1; return true;
+    });
   }
   function vScore(x) {
     var l = vlang(x), sc = 0;
@@ -71,7 +77,7 @@
       };
     });
   }
-  var VHINT = '<p class="note">想要更自然的聲音：iPhone 到 設定 › 輔助使用 › 朗讀內容 › 聲音 › 中文（台灣），下載「美佳（增強版）」或其他增強版語音，下載後重新打開這個網站就會自動用它。網頁用不到 Siri 的聲音。</p>';
+  var VHINT = '<p class="note">iPhone 的「高品質」聲音和 Siri 的聲音，網頁沒辦法使用，所以不會出現在這裡。想要更自然的聲音，請到 設定 › 輔助使用 › 朗讀內容 › 聲音 › 中文（台灣），下載「美佳（增強版）」等增強版語音，下載後重新打開這個網站就會自動用它。</p>';
   function openVoiceSheet() {
     var sh = $('#sheet');
     sh.innerHTML = '<div class="sh"><div style="display:flex;justify-content:space-between;align-items:center"><b>朗讀聲音</b><button class="ib" id="sh-x">✕</button></div>' +
