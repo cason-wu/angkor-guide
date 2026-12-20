@@ -333,6 +333,13 @@
       });
       var used = {};
       Object.keys(groups).forEach(function (k) { used[groups[k].v] = 1; });
+      // nudge pins that would overlap so each number stays tappable
+      var gl = Object.keys(groups).map(function (k) { return groups[k]; });
+      gl.forEach(function (a, i) {
+        gl.slice(0, i).forEach(function (b) {
+          if (a.v === b.v && Math.abs(a.x - b.x) < 0.07 && Math.abs(a.y - b.y) < 0.05) { a.y = b.y + 0.06; }
+        });
+      });
       var vlist = Object.keys(used).map(Number);
       if (!vlist.length && s.views.length) vlist = [0];
       h += vlist.map(function (vi) {
@@ -343,7 +350,7 @@
         }).join('');
         return '<div class="omap"><img src="' + v.src + '" alt="位置圖" data-ov="' + vi + '">' + pins + '</div>';
       }).join('');
-      if (vlist.length) h += '<p class="note omnote">紅色數字＝下面的看點編號，點數字直接打開。圖上原有的小編號是區域代號。</p>';
+      if (vlist.length) h += '<p class="note omnote">紅色數字＝下面的看點編號，點數字直接打開。沒有標在圖上的看點，是資料裡沒有可靠位置。</p>';
       h += s.spots.map(function (sp, i) {
         var im = sp.imgs[0];
         var where = (sp.loc && sp.loc.id != null ? '📍 ' + esc(sp.loc.label) : '📍 圖上沒有單獨標號，看內文描述') +
