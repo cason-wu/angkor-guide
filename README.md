@@ -29,3 +29,11 @@
 用 Safari 打開網站 → 分享 → 加入主畫面 → 從主畫面打開，在 Wi-Fi 下
 等離線進度到 100%（設定頁可看）。之後無網路也能用；朗讀用手機
 內建中文語音，不需網路。
+
+## 新增順遊景點照片出處（Wikimedia Commons）
+- 洞里薩湖：Krzysztof Golik，CC BY-SA 4.0
+- 姊妹廟：MoonsMoon，CC BY 4.0
+- 沃波寺：No(0)GoodNamesLeft，CC BY-SA 4.0
+- 老法國區（老市場）：Radosław Botev，CC BY 3.0
+- 吳哥藝術學校：Piseth1，CC BY-SA 3.0
+- 金邊皇宮：Jean-Pierre Dalbéra，CC BY 2.0；銀閣寺：plusgood，CC BY 2.0

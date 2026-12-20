@@ -483,6 +483,7 @@
     var tabs = D.regions.map(function (r) { return '<button class="tab' + (r.id === rid ? ' on' : '') + '" data-r="' + r.id + '">' + esc(r.name) + '</button>'; }).join('');
     var dims = '', acts = '';
     D.sites.forEach(function (s) {
+      if (s.x == null || s.y == null) return;
       var on = s.region === rid && (tcat === 'all' || (s.time && s.time.cat === tcat)), n = R.slugs.indexOf(s.slug) + 1;
       var g = '<g class="mk' + (on ? '' : ' dim') + '" data-slug="' + s.slug + '" data-x="' + s.x + '" data-y="' + s.y + '"><circle r="12"/>' +
         (on ? '<text class="n">' + n + '</text>' + label(s) : '') + '</g>';
@@ -511,7 +512,7 @@
       '<div class="mapwrap" id="mapw"><svg id="map" preserveAspectRatio="xMidYMid meet">' + BM + refs +
       '<g class="dims">' + dims + '</g><g class="acts">' + acts + '</g>' +
       '</svg><div class="mapbtn"><button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button><button id="zfit" aria-label="全區">⤢</button></div>' +
-      '<span class="osm">示意圖・底圖 © OpenStreetMap</span></div>' +
+      '<span class="osm">' + (rid === 'extra' ? '順遊景點不在吳哥地圖範圍內，請看下方卡片' : '示意圖・底圖 © OpenStreetMap') + '</span></div>' +
       '<div class="strip" id="strip">' + cards + '</div></div>';
     map.svg = $('#map'); map.region = rid; map.vb = null;
     setVB(fitBox(rid));
@@ -686,6 +687,7 @@
       var P = s.prac || {};
       if (B.route) h += '<div class="card pr"><b>怎麼走</b><p>' + esc(B.route) + '</p></div>';
       if (B.skip) h += '<div class="card pr"><b>累了刪</b><p>' + esc(B.skip) + '</p></div>';
+      if (s.region === 'extra') h += '<div class="card pr"><b>照片出處</b><p>Wikimedia Commons，授權與作者見 README。</p></div>';
       if (PRACTICAL[s.slug]) h += '<div class="card pr"><b>現場訣竅</b><ul>' + PRACTICAL[s.slug].map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>';
       if (P['提醒']) h += '<div class="card pr"><b>提醒</b><p>' + P['提醒'] + '</p></div>';
       var finds = (P['現場找'] || []).concat(s.spots.reduce(function (a, sp) { return a.concat(sp.tips || []); }, []));

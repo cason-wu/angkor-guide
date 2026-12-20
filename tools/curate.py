@@ -57,6 +57,38 @@ def main():
     curation = json.loads((ROOT / "tools/curation.json").read_text(encoding="utf-8"))
     times = json.loads((ROOT / "tools/times.json").read_text(encoding="utf-8"))
     gems = json.loads((ROOT / "tools/gems.json").read_text(encoding="utf-8"))
+    newsites = json.loads((ROOT / "tools/newsites.json").read_text(encoding="utf-8"))
+    # Append extra sites (city / Tonle Sap / Phnom Penh) once, idempotently.
+    extra_slugs = []
+    for slug, ns in newsites.items():
+        extra_slugs.append(slug)
+        if slug in {x["slug"] for x in data["sites"]}:
+            continue
+        hero = {"src": f"img/extra/{slug}.jpg", "th": f"img/t/extra/{slug}.jpg",
+                "cap": ns["name"]}
+        spots = []
+        for sp in ns["spots"]:
+            spots.append({"h": sp["title"], "html": f"<p>{sp['short']}</p>",
+                          "pv": sp["find"], "imgs": [hero], "loc": {"v": 0},
+                          "stories": [], "where": sp["where"], "find": sp["find"],
+                          "short": sp["short"]})
+        if slug == "phnom-penh-palace":
+            spots[2]["imgs"] = [{"src": "img/extra/silver-pagoda.svg",
+                                 "th": "img/t/extra/silver-pagoda.svg", "cap": "銀閣寺"}]
+        data["sites"].append({
+            "slug": slug, "name": ns["name"], "sub": ns["brief"]["one"],
+            "hook": ns["brief"]["one"], "region": "extra",
+            "lat": ns["lat"], "lon": ns["lon"], "x": None, "y": None,
+            "stay": ns["stay"], "hero": hero, "lead": ns["brief"]["one"],
+            "spotIntro": "", "spots": spots, "story": [], "photos": [hero],
+            "prac": {}, "views": [], "brief": ns["brief"], "must": ns["must"],
+            "time": ns["time"]})
+    if not any(r["id"] == "extra" for r in data["regions"]):
+        data["regions"].append({"id": "extra", "name": "順遊", "slugs": extra_slugs})
+    else:
+        for r in data["regions"]:
+            if r["id"] == "extra":
+                r["slugs"] = extra_slugs
     by_slug = {s["slug"]: s for s in data["sites"]}
 
     reorder_angkor_wat(by_slug["angkor-wat"])
@@ -114,6 +146,20 @@ def main():
 
     precache = json.loads((ROOT / "precache.json").read_text(encoding="utf-8"))
     precache["version"] = version
+    # Regenerate image list from every image referenced in data.json.
+    imgs = set()
+    def collect(obj):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if k in ("src", "th") and isinstance(v, str) and v.startswith("img/"):
+                    imgs.add(v)
+                else:
+                    collect(v)
+        elif isinstance(obj, list):
+            for v in obj:
+                collect(v)
+    collect(data["sites"])
+    precache["images"] = sorted(imgs)
     (ROOT / "precache.json").write_text(
         json.dumps(precache, ensure_ascii=False) + "\n", encoding="utf-8")
 
