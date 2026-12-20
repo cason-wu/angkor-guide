@@ -287,8 +287,8 @@
     offline.render();
   }
   var LBL = { 'phimeanakas': [-16, 5, 'end'], 'baphuon': [-16, 8, 'end'], 'victory-gate': [-16, -4, 'end'], 'elephant-terrace': [16, 12, 'start'],
-    'leper-king-terrace': [16, -2, 'start'], 'chau-say-tevoda': [16, 14, 'start'], 'thommanon': [16, -4, 'start'], 'prasat-prei': [16, 14, 'start'],
-    'banteay-prei': [-16, -2, 'end'], 'preah-ko': [16, 12, 'start'], 'bakong': [16, 8, 'start'], 'roluos': [-16, 0, 'end'], 'srah-srang': [16, 12, 'start'] };
+    'leper-king-terrace': [16, -2, 'start'], 'chau-say-tevoda': [-16, 16, 'end'], 'thommanon': [16, -4, 'start'], 'prasat-prei': [16, 14, 'start'],
+    'banteay-prei': [-16, -2, 'end'], 'preah-ko': [16, 16, 'start'], 'bakong': [16, 10, 'start'], 'lolei': [16, -4, 'start'], 'roluos': [-16, -10, 'end'], 'srah-srang': [16, 12, 'start'] };
   function label(s) { var o = LBL[s.slug] || [16, 5, 'start']; return '<text class="l" x="' + o[0] + '" y="' + o[1] + '" text-anchor="' + o[2] + '">' + esc(shortName(s.name)) + '</text>'; }
   function shortName(n) { return n.replace(/（[^）]*）/g, '').replace(/｜.*/, ''); }
 
