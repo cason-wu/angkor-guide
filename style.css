@@ -147,3 +147,11 @@ a.ext::after{content:" ↗";font-size:.8em}
 .tip{background:#fbf1e6;border-left:4px solid #b6532f;border-radius:10px;padding:.55rem .75rem;margin:.6rem 0}
 .tip small{color:var(--mut);font-size:.75em}
 .btn{display:block;text-align:center;margin:.8rem 0;padding:.7rem;border-radius:12px;background:#b6532f;color:#fff;text-decoration:none;font-weight:600}
+/* voice picker */
+#vlist{display:flex;flex-direction:column;gap:.4rem;margin:.5rem 0}
+.vopt{display:flex;justify-content:space-between;align-items:center;gap:.5rem;text-align:left;padding:.6rem .75rem;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit}
+.vopt.on{border-color:#b6532f;box-shadow:0 0 0 2px #b6532f33}
+.vopt b{font-weight:600}
+.vopt small{display:block;color:var(--mut);font-size:.8em}
+.vopt .vb{font-style:normal;font-size:.7em;background:#b6532f;color:#fff;border-radius:6px;padding:.05rem .35rem;margin-left:.35rem;vertical-align:middle}
+.vopt .vp{white-space:nowrap;font-size:.85em;color:#b6532f}

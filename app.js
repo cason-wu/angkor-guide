@@ -17,15 +17,69 @@
   var player = $('#player'), plLabel = $('#pl-label'), plPause = $('#pl-pause'), plRate = $('#pl-rate');
   function rateTxt() { return (rates[ri] === 1 ? '1.0' : rates[ri].toFixed(2)) + '×'; }
   plRate.textContent = rateTxt();
-  function pickVoice() {
-    if (!synth) return;
-    var vs = synth.getVoices(), pref = ['zh-TW', 'zh-HK', 'zh-CN', 'zh'];
-    for (var i = 0; i < pref.length; i++) {
-      var v = vs.filter(function (x) { return x.lang.replace('_', '-').indexOf(pref[i]) === 0; });
-      if (v.length) { voice = v.filter(function (x) { return /Meijia|美佳/.test(x.name); })[0] || v[0]; return; }
-    }
+  // voices: prefer enhanced / natural Mandarin (Taiwan); the user's pick is remembered
+  var GOOD = /Enhanced|Premium|增強|高品質|優化|Natural|Neural|Online|Siri/i;
+  function vlang(x) { return String(x.lang || '').replace('_', '-'); }
+  function zhVoices() {
+    if (!synth) return [];
+    return synth.getVoices().filter(function (x) { return /^(zh|cmn|yue)/i.test(vlang(x)); });
   }
-  if (synth) { pickVoice(); if ('onvoiceschanged' in synth) synth.onvoiceschanged = pickVoice; }
+  function vScore(x) {
+    var l = vlang(x), sc = 0;
+    if (GOOD.test(x.name)) sc += 100;
+    if (/^(zh-TW|cmn-Hant-TW|zh-Hant)/i.test(l)) sc += 40; else if (/^(zh-CN|cmn)/i.test(l)) sc += 20; else if (/^(zh-HK|yue)/i.test(l)) sc += 5;
+    if (/Meijia|美佳/.test(x.name)) sc += 6;
+    if (x.localService) sc += 2;
+    return sc;
+  }
+  function vLabel(x) {
+    var l = vlang(x);
+    var where = /TW|Hant/i.test(l) ? '台灣國語' : /HK|yue/i.test(l) ? '粵語' : /CN|cmn|Hans/i.test(l) ? '中國普通話' : l;
+    return { name: x.name.replace(/\s*\(.*?\)\s*$/, '') || x.name, where: where, good: GOOD.test(x.name) };
+  }
+  function pickVoice() {
+    var vs = zhVoices(); if (!vs.length) return;
+    var saved = localStorage.getItem('voice');
+    voice = vs.filter(function (x) { return x.voiceURI === saved; })[0] ||
+      vs.slice().sort(function (a, b) { return vScore(b) - vScore(a); })[0];
+    if ($('#vlist')) renderVoices();
+  }
+  if (synth) { pickVoice(); if (synth.addEventListener) synth.addEventListener('voiceschanged', pickVoice); else synth.onvoiceschanged = pickVoice; setTimeout(pickVoice, 600); setTimeout(pickVoice, 2000); }
+  function restartReading() {
+    if (tts.on && !tts.paused) { var i = tts.idx; tts.token++; synth.cancel(); tts.idx = i - 1; tts.q = []; var my = tts.token; setTimeout(function () { next(my); }, 120); }
+  }
+  function sample(v) {
+    if (!synth) return;
+    if (tts.on) stopTTS();
+    synth.cancel();
+    var u = new SpeechSynthesisUtterance('你好，這是吳哥窟導覽的朗讀聲音。');
+    u.lang = vlang(v) || 'zh-TW'; u.voice = v; u.rate = rates[ri]; synth.speak(u);
+  }
+  function renderVoices() {
+    var box = $('#vlist'); if (!box) return;
+    var vs = zhVoices().sort(function (a, b) { return vScore(b) - vScore(a); });
+    if (!vs.length) { box.innerHTML = '<p class="note">還沒讀到中文語音，請稍等一下再打開，或照下面的方法下載語音。</p>'; return; }
+    box.innerHTML = vs.map(function (x, k) {
+      var L = vLabel(x), on = voice && voice.voiceURI === x.voiceURI;
+      return '<button class="vopt' + (on ? ' on' : '') + '" data-v="' + k + '"><span><b>' + esc(L.name) + '</b>' + (L.good ? '<i class="vb">高品質</i>' : '') +
+        '<small>' + esc(L.where) + '</small></span><span class="vp">' + (on ? '✓ 使用中' : '▶︎ 試聽') + '</span></button>';
+    }).join('');
+    $$('.vopt', box).forEach(function (b) {
+      b.onclick = function () {
+        var v = vs[+b.dataset.v]; voice = v; localStorage.setItem('voice', v.voiceURI);
+        renderVoices(); sample(v);
+      };
+    });
+  }
+  var VHINT = '<p class="note">想要更自然的聲音：iPhone 到 設定 › 輔助使用 › 朗讀內容 › 聲音 › 中文（台灣），下載「美佳（增強版）」或其他增強版語音，下載後重新打開這個網站就會自動用它。網頁用不到 Siri 的聲音。</p>';
+  function openVoiceSheet() {
+    var sh = $('#sheet');
+    sh.innerHTML = '<div class="sh"><div style="display:flex;justify-content:space-between;align-items:center"><b>朗讀聲音</b><button class="ib" id="sh-x">✕</button></div>' +
+      '<p class="note">點一個聲音就會試聽並記住，之後都用它。標「高品質」的是增強版或自然語音。</p><div id="vlist"></div>' + VHINT + '</div>';
+    sh.hidden = false;
+    sh.onclick = function (e) { if (e.target === sh || e.target.id === 'sh-x') sh.hidden = true; };
+    pickVoice(); renderVoices();
+  }
   function clean(t) { return t.replace(/（[A-Za-z0-9 .,'’\-–&\/]+）/g, '').replace(/[→↗›‹＋－]/g, '，').replace(/\s+/g, ' ').trim(); }
   function chunks(t) {
     var parts = t.replace(/([。！？；])/g, '$1\u0001').split('\u0001'), out = [], buf = '';
@@ -49,7 +103,7 @@
       if (!tts.q.length) { next(my); return; }
     }
     var u = new SpeechSynthesisUtterance(tts.q[tts.qi++]);
-    u.lang = 'zh-TW'; if (voice) u.voice = voice; u.rate = rates[ri];
+    u.lang = voice ? vlang(voice) : 'zh-TW'; if (voice) u.voice = voice; u.rate = rates[ri];
     u.onend = function () { next(my); };
     u.onerror = function (e) { if (e.error !== 'interrupted' && e.error !== 'canceled') next(my); };
     synth.speak(u);
@@ -76,8 +130,9 @@
   $('#pl-stop').onclick = stopTTS;
   plRate.onclick = function () {
     ri = (ri + 1) % 3; localStorage.setItem('ri', ri); plRate.textContent = rateTxt();
-    if (tts.on && !tts.paused) { var i = tts.idx; tts.token++; synth.cancel(); tts.idx = i - 1; tts.q = []; var my = tts.token; setTimeout(function () { next(my); }, 120); }
+    restartReading();
   };
+  $('#pl-voice').onclick = openVoiceSheet;
   window.addEventListener('pagehide', function () { if (synth) synth.cancel(); });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-read]'); if (!b) return;
@@ -94,10 +149,12 @@
       '<h3>字的大小</h3><button class="ib" data-f="-1">A−</button> <button class="ib" data-f="1">A＋</button> <span class="note" id="fsv">' + fs + 'px</span>' +
       '<h3>離線資料</h3><div id="off-t" class="note">檢查中…</div><div class="prog"><i id="off-b"></i></div><button class="btn" id="off-go" hidden>下載全部照片供離線使用</button>' +
       '<h3>怎麼裝到 iPhone</h3><ol><li>用 Safari 打開這個網站，按分享鈕 › 加入主畫面。</li><li>從主畫面打開「吳哥導覽」，在 Wi-Fi 下等上面的離線進度到 100%。主畫面的 App 和 Safari 各存一份，要在主畫面的 App 裡下載。</li></ol>' +
-      '<h3>朗讀（聽的導覽）</h3><ul><li>按任何一段的「🔊 朗讀」，用 iPhone 內建中文（台灣）語音念，不需網路。</li><li>下方黑色播放列可暫停、停止、切換語速。</li><li>沒有聲音：確認側邊靜音開關；或到 設定 › 輔助使用 › 朗讀內容 › 聲音 › 中文（台灣）下載語音。</li><li>螢幕鎖定時可能會停，聽的時候讓螢幕亮著。</li></ul>' +
+      '<h3>朗讀（聽的導覽）</h3><p class="note">目前聲音：<b id="vcur">' + (voice ? esc(vLabel(voice).name) : '系統預設') + '</b></p><button class="btn" id="vpick">選擇朗讀聲音</button>' +
+      '<ul><li>按任何一段的「🔊 朗讀」，用手機內建語音念，不需網路。</li><li>下方黑色播放列可暫停、停止、切換語速，🗣 可換聲音。</li><li>沒有聲音：確認側邊靜音開關。</li><li>螢幕鎖定時可能會停，聽的時候讓螢幕亮著。</li></ul>' + VHINT +
       '<h3>資料來源</h3><p class="note">景點導覽文字來自你的旅遊筆記；照片多來自 Wikimedia Commons，作者與授權在照片放大後點 ⓘ 查看。地圖底圖 © <a class="ext" target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 貢獻者（ODbL）。區域分類與建議停留時間參考 <a class="ext" target="_blank" rel="noopener" href="' + esc(D.stopasia) + '">StopAsia 包車行程</a>。開放時間、票價與修復範圍以現場公告為準。</p></div>';
     sh.hidden = false;
     sh.onclick = function (e) { if (e.target === sh || e.target.id === 'sh-x') sh.hidden = true; };
+    $('#vpick').onclick = function (e) { e.stopPropagation(); openVoiceSheet(); };
     $$('[data-f]', sh).forEach(function (b) { b.onclick = function () { fs = Math.max(14, Math.min(26, fs + parseInt(b.dataset.f, 10))); localStorage.setItem('fs', fs); applyFs(); $('#fsv').textContent = fs + 'px'; }; });
     offline.render();
   }
