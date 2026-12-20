@@ -1,0 +1,426 @@
+(function () {
+  'use strict';
+  var D = null, BY = {}, BM = '';
+  var app = document.getElementById('app');
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var $ = function (sel, el) { return (el || document).querySelector(sel); };
+  var $$ = function (sel, el) { return [].slice.call((el || document).querySelectorAll(sel)); };
+
+  // ---------------------------------------------------------------- settings
+  var fs = parseInt(localStorage.getItem('fs') || '17', 10);
+  function applyFs() { document.documentElement.style.setProperty('--fs', fs + 'px'); }
+  applyFs();
+
+  // ---------------------------------------------------------------- TTS
+  var synth = window.speechSynthesis, voice = null, rates = [1, 1.15, 0.85], ri = parseInt(localStorage.getItem('ri') || '0', 10) % 3;
+  var tts = { blocks: [], idx: -1, q: [], qi: 0, token: 0, paused: false, on: false };
+  var player = $('#player'), plLabel = $('#pl-label'), plPause = $('#pl-pause'), plRate = $('#pl-rate');
+  function rateTxt() { return (rates[ri] === 1 ? '1.0' : rates[ri].toFixed(2)) + '×'; }
+  plRate.textContent = rateTxt();
+  function pickVoice() {
+    if (!synth) return;
+    var vs = synth.getVoices(), pref = ['zh-TW', 'zh-HK', 'zh-CN', 'zh'];
+    for (var i = 0; i < pref.length; i++) {
+      var v = vs.filter(function (x) { return x.lang.replace('_', '-').indexOf(pref[i]) === 0; });
+      if (v.length) { voice = v.filter(function (x) { return /Meijia|美佳/.test(x.name); })[0] || v[0]; return; }
+    }
+  }
+  if (synth) { pickVoice(); if ('onvoiceschanged' in synth) synth.onvoiceschanged = pickVoice; }
+  function clean(t) { return t.replace(/（[A-Za-z0-9 .,'’\-–&\/]+）/g, '').replace(/[→↗›‹＋－]/g, '，').replace(/\s+/g, ' ').trim(); }
+  function chunks(t) {
+    var parts = t.replace(/([。！？；])/g, '$1\u0001').split('\u0001'), out = [], buf = '';
+    parts.forEach(function (s) { if ((buf + s).length > 140 && buf) { out.push(buf); buf = s; } else buf += s; });
+    if (buf.trim()) out.push(buf);
+    var res = []; out.forEach(function (c) { while (c.length > 200) { res.push(c.slice(0, 200)); c = c.slice(200); } if (c.trim()) res.push(c); });
+    return res;
+  }
+  function mark() {
+    $$('.reading').forEach(function (e) { e.classList.remove('reading'); });
+    var b = tts.blocks[tts.idx];
+    if (b && b.classList) { b.classList.add('reading'); b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  }
+  function next(my) {
+    if (my !== tts.token) return;
+    if (tts.qi >= tts.q.length) {
+      tts.idx++;
+      if (tts.idx >= tts.blocks.length) { stopTTS(); return; }
+      var b = tts.blocks[tts.idx];
+      tts.q = chunks(clean(typeof b === 'string' ? b : b.textContent)); tts.qi = 0; mark();
+      if (!tts.q.length) { next(my); return; }
+    }
+    var u = new SpeechSynthesisUtterance(tts.q[tts.qi++]);
+    u.lang = 'zh-TW'; if (voice) u.voice = voice; u.rate = rates[ri];
+    u.onend = function () { next(my); };
+    u.onerror = function (e) { if (e.error !== 'interrupted' && e.error !== 'canceled') next(my); };
+    synth.speak(u);
+  }
+  function readEl(el, label) {
+    if (!synth) { toast('這個瀏覽器不支援朗讀'); return; }
+    var blocks = $$('h2,h3,p,li,blockquote,td', el).filter(function (x) {
+      return !x.closest('figure') && !x.querySelector('p,li') && !x.closest('.rd') && x.textContent.trim().length > 1;
+    });
+    if (!blocks.length) blocks = [el];
+    tts.token++; synth.cancel();
+    tts.blocks = blocks; tts.idx = -1; tts.q = []; tts.qi = 0; tts.paused = false; tts.on = true;
+    plLabel.textContent = '🔊 ' + label; plPause.textContent = '❚❚'; player.hidden = false;
+    var my = tts.token; setTimeout(function () { next(my); }, 120);
+  }
+  function stopTTS() {
+    tts.token++; if (synth) synth.cancel(); tts.on = false; tts.idx = -1; mark(); player.hidden = true;
+  }
+  plPause.onclick = function () {
+    if (!tts.on) return;
+    if (tts.paused) { synth.resume(); tts.paused = false; plPause.textContent = '❚❚'; }
+    else { synth.pause(); tts.paused = true; plPause.textContent = '▶︎'; }
+  };
+  $('#pl-stop').onclick = stopTTS;
+  plRate.onclick = function () {
+    ri = (ri + 1) % 3; localStorage.setItem('ri', ri); plRate.textContent = rateTxt();
+    if (tts.on && !tts.paused) { var i = tts.idx; tts.token++; synth.cancel(); tts.idx = i - 1; tts.q = []; var my = tts.token; setTimeout(function () { next(my); }, 120); }
+  };
+  window.addEventListener('pagehide', function () { if (synth) synth.cancel(); });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-read]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var tgt = document.getElementById(b.dataset.read); if (tgt) readEl(tgt, b.dataset.label || '');
+  });
+
+  // ---------------------------------------------------------------- toast & sheet
+  var toastT;
+  function toast(t, ms) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, ms || 2200); }
+  function openSheet() {
+    var sh = $('#sheet');
+    sh.innerHTML = '<div class="sh"><div style="display:flex;justify-content:space-between;align-items:center"><b>設定與說明</b><button class="ib" id="sh-x">✕</button></div>' +
+      '<h3>字的大小</h3><button class="ib" data-f="-1">A−</button> <button class="ib" data-f="1">A＋</button> <span class="note" id="fsv">' + fs + 'px</span>' +
+      '<h3>離線資料</h3><div id="off-t" class="note">檢查中…</div><div class="prog"><i id="off-b"></i></div><button class="btn" id="off-go" hidden>下載全部照片供離線使用</button>' +
+      '<h3>怎麼裝到 iPhone</h3><ol><li>用 Safari 打開這個網站，按分享鈕 › 加入主畫面。</li><li>從主畫面打開「吳哥導覽」，在 Wi-Fi 下等上面的離線進度到 100%。主畫面的 App 和 Safari 各存一份，要在主畫面的 App 裡下載。</li></ol>' +
+      '<h3>朗讀（聽的導覽）</h3><ul><li>按任何一段的「🔊 朗讀」，用 iPhone 內建中文（台灣）語音念，不需網路。</li><li>下方黑色播放列可暫停、停止、切換語速。</li><li>沒有聲音：確認側邊靜音開關；或到 設定 › 輔助使用 › 朗讀內容 › 聲音 › 中文（台灣）下載語音。</li><li>螢幕鎖定時可能會停，聽的時候讓螢幕亮著。</li></ul>' +
+      '<h3>資料來源</h3><p class="note">景點導覽文字來自你的旅遊筆記；照片多來自 Wikimedia Commons，作者與授權列在各景點「資訊」頁。地圖底圖 © <a class="ext" target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 貢獻者（ODbL）。區域分類與建議停留時間參考 <a class="ext" target="_blank" rel="noopener" href="' + esc(D.stopasia) + '">StopAsia 包車行程</a>。開放時間、票價與修復範圍以現場公告為準。</p></div>';
+    sh.hidden = false;
+    sh.onclick = function (e) { if (e.target === sh || e.target.id === 'sh-x') sh.hidden = true; };
+    $$('[data-f]', sh).forEach(function (b) { b.onclick = function () { fs = Math.max(14, Math.min(26, fs + parseInt(b.dataset.f, 10))); localStorage.setItem('fs', fs); applyFs(); $('#fsv').textContent = fs + 'px'; }; });
+    offline.render();
+  }
+
+  // ---------------------------------------------------------------- offline downloader
+  var offline = {
+    have: 0, total: 0, running: false, done: false, missing: [], cache: null, failed: 0,
+    init: function () {
+      if (!('caches' in window)) return;
+      fetch('precache.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (pc) {
+        var all = pc.core.concat(pc.images);
+        offline.total = all.length;
+        return caches.open('angkor-' + pc.version).then(function (c) {
+          offline.cache = c;
+          return Promise.all(all.map(function (u) { return c.match(u).then(function (r) { if (r) offline.have++; else offline.missing.push(u); }); }));
+        });
+      }).then(function () {
+        offline.render();
+        if (offline.missing.length && navigator.onLine) offline.run();
+      }).catch(function () {});
+    },
+    run: function () {
+      if (offline.running || !offline.cache) return;
+      offline.running = true; offline.failed = 0;
+      var list = offline.missing.slice(), i = 0, act = 0, c = offline.cache;
+      offline.missing = [];
+      function step() {
+        while (act < 4 && i < list.length) {
+          (function (u) {
+            act++;
+            fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return c.put(u, r); })
+              .then(function () { offline.have++; }, function () { offline.failed++; offline.missing.push(u); })
+              .then(function () { act--; offline.render(); if (i >= list.length && act === 0) { offline.running = false; offline.render(); } else step(); });
+          })(list[i++]);
+        }
+      }
+      step();
+    },
+    render: function () {
+      var pct = offline.total ? Math.round(offline.have * 100 / offline.total) : 0;
+      var t = $('#off-t'), b = $('#off-b'), g = $('#off-go');
+      var msg = !offline.total ? '無法讀取清單（請先連上網路打開一次）' :
+        pct >= 100 ? '✓ 全部 ' + offline.total + ' 個檔案都已存在這支手機，可離線使用' :
+          (offline.running ? '下載中… ' : '已離線儲存 ') + offline.have + ' / ' + offline.total + '（' + pct + '%）' + (offline.failed && !offline.running ? '，有 ' + offline.failed + ' 個失敗，請重試' : '');
+      if (t) { t.textContent = msg; b.style.width = pct + '%'; g.hidden = offline.running || pct >= 100; g.onclick = offline.run; g.textContent = offline.failed ? '重試下載' : '下載全部照片供離線使用'; }
+      var badge = $('#offbadge');
+      if (badge) badge.textContent = pct >= 100 ? '✓ 離線可用' : (offline.total ? '離線 ' + pct + '%' : '');
+    }
+  };
+
+  // ---------------------------------------------------------------- map
+  var map = { vb: null, svg: null, region: null, sel: null };
+  function regionOf(slug) { return BY[slug].region; }
+  function fitBox(rid) {
+    var r = D.regions.filter(function (x) { return x.id === rid; })[0];
+    var pts = r.slugs.map(function (s) { return BY[s]; });
+    if (rid === 'outer' || rid === 'far') pts = pts.concat(D.refs);
+    var xs = pts.map(function (p) { return p.x; }), ys = pts.map(function (p) { return p.y; });
+    var x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
+    var w = Math.max(x1 - x0, 250), h = Math.max(y1 - y0, 250), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    var el = map.svg.parentNode, ar = el.clientWidth / Math.max(el.clientHeight, 1);
+    w *= 1.35; h *= 1.35;
+    if (w / h < ar) w = h * ar; else h = w / ar;
+    return { x: cx - w / 2, y: cy - h / 2, w: w, h: h };
+  }
+  function setVB(vb) {
+    map.vb = vb;
+    map.svg.setAttribute('viewBox', vb.x + ' ' + vb.y + ' ' + vb.w + ' ' + vb.h);
+    var el = map.svg.parentNode, upp = Math.max(vb.w / el.clientWidth, vb.h / el.clientHeight);
+    $$('.mk,.ref', map.svg).forEach(function (g) { g.setAttribute('transform', 'translate(' + g.dataset.x + ',' + g.dataset.y + ') scale(' + upp + ')'); });
+    $$('.bm path', map.svg).forEach(function (p) { p.style.strokeWidth = ''; });
+    var bm = $('.bm', map.svg); if (bm) bm.style.setProperty('--u', upp);
+    $$('.bm .r1', map.svg).forEach(function (p) { p.style.strokeWidth = Math.max(3.5 * upp, 6); });
+    $$('.bm .r2', map.svg).forEach(function (p) { p.style.strokeWidth = Math.max(2.2 * upp, 3); });
+    $$('.bm .wl', map.svg).forEach(function (p) { p.style.strokeWidth = Math.max(2 * upp, 2); p.style.strokeDasharray = (6 * upp) + ' ' + (4 * upp); });
+    $$('.bm .rv', map.svg).forEach(function (p) { p.style.strokeWidth = Math.max(2.5 * upp, 3); });
+  }
+  function animateTo(vb) {
+    var a = map.vb, t0 = performance.now(), dur = 380;
+    if (!a) { setVB(vb); return; }
+    function f(t) {
+      var k = Math.min(1, (t - t0) / dur); k = 1 - Math.pow(1 - k, 3);
+      setVB({ x: a.x + (vb.x - a.x) * k, y: a.y + (vb.y - a.y) * k, w: a.w + (vb.w - a.w) * k, h: a.h + (vb.h - a.h) * k });
+      if (k < 1) requestAnimationFrame(f);
+    }
+    requestAnimationFrame(f);
+  }
+  function zoomAt(f, px, py) {
+    var vb = map.vb, el = map.svg.parentNode, rect = el.getBoundingClientRect();
+    var upp = Math.max(vb.w / rect.width, vb.h / rect.height);
+    var ox = vb.x + (vb.w - rect.width * upp) / 2, oy = vb.y + (vb.h - rect.height * upp) / 2;
+    var ux = ox + (px - rect.left) * upp, uy = oy + (py - rect.top) * upp;
+    var nw = Math.max(60, Math.min(60000, vb.w * f)), k = nw / vb.w, nh = vb.h * k;
+    setVB({ x: ux - (ux - vb.x) * k, y: uy - (uy - vb.y) * k, w: nw, h: nh });
+  }
+  function gestures(el) {
+    var pts = {}, last = null, moved = 0;
+    function arr() { return Object.keys(pts).map(function (k) { return pts[k]; }); }
+    el.addEventListener('pointerdown', function (e) { pts[e.pointerId] = { x: e.clientX, y: e.clientY }; last = null; moved = 0; el.setPointerCapture && el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) return;
+      var p = pts[e.pointerId], a = arr();
+      if (a.length === 1) {
+        var dx = e.clientX - p.x, dy = e.clientY - p.y; moved += Math.abs(dx) + Math.abs(dy);
+        var vb = map.vb, rect = el.getBoundingClientRect(), upp = Math.max(vb.w / rect.width, vb.h / rect.height);
+        setVB({ x: vb.x - dx * upp, y: vb.y - dy * upp, w: vb.w, h: vb.h });
+      } else if (a.length === 2) {
+        var o = a[0] === p ? a[1] : a[0];
+        var d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+        if (d0 > 0 && d1 > 0) zoomAt(d0 / d1, (e.clientX + o.x) / 2, (e.clientY + o.y) / 2);
+        moved += 20;
+      }
+      p.x = e.clientX; p.y = e.clientY;
+    });
+    function up(e) { delete pts[e.pointerId]; }
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('wheel', function (e) { e.preventDefault(); zoomAt(e.deltaY > 0 ? 1.15 : 0.87, e.clientX, e.clientY); }, { passive: false });
+    el.addEventListener('click', function (e) {
+      if (moved > 12) return;
+      var g = e.target.closest('.mk'); if (!g) return;
+      var s = g.dataset.slug;
+      if (regionOf(s) !== map.region) { location.hash = '#/r/' + regionOf(s) + '/' + s; return; }
+      if (map.sel === s) { location.hash = '#/a/' + s; return; }
+      select(s, true);
+    });
+  }
+  function select(slug, scroll) {
+    map.sel = slug;
+    $$('.mk', map.svg).forEach(function (g) { g.classList.toggle('sel', g.dataset.slug === slug); });
+    var g = $('.mk[data-slug="' + slug + '"]', map.svg); if (g) g.parentNode.appendChild(g);
+    $$('.sc').forEach(function (c) { c.classList.toggle('sel', c.dataset.slug === slug); });
+    if (scroll) { var c = $('.sc[data-slug="' + slug + '"]'); if (c) c.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }
+    history.replaceState(null, '', '#/r/' + map.region + '/' + slug);
+    // keep selected point in view
+    var p = BY[slug], vb = map.vb;
+    if (vb && (p.x < vb.x || p.x > vb.x + vb.w || p.y < vb.y || p.y > vb.y + vb.h)) animateTo({ x: p.x - vb.w / 2, y: p.y - vb.h / 2, w: vb.w, h: vb.h });
+  }
+
+  function viewHome(rid, slug) {
+    stopTTS();
+    rid = rid || localStorage.getItem('region') || 'small';
+    if (!D.regions.some(function (r) { return r.id === rid; })) rid = 'small';
+    localStorage.setItem('region', rid);
+    var R = D.regions.filter(function (r) { return r.id === rid; })[0];
+    var tabs = D.regions.map(function (r) { return '<button class="tab' + (r.id === rid ? ' on' : '') + '" data-r="' + r.id + '">' + esc(r.name) + '</button>'; }).join('');
+    var dims = '', acts = '';
+    D.sites.forEach(function (s) {
+      var on = s.region === rid, n = R.slugs.indexOf(s.slug) + 1;
+      var g = '<g class="mk' + (on ? '' : ' dim') + '" data-slug="' + s.slug + '" data-x="' + s.x + '" data-y="' + s.y + '"><circle r="12"/>' +
+        (on ? '<text class="n">' + n + '</text>' + label(s) : '') + '</g>';
+      if (on) acts += g; else dims += g;
+    });
+    // dimmed first so active markers draw on top
+    var refs = D.refs.map(function (p) { return '<g class="ref" data-x="' + p.x + '" data-y="' + p.y + '"><circle r="5"/><text x="9" y="4">' + esc(p.name) + '</text></g>'; }).join('');
+    var cards = R.slugs.map(function (sl, i) {
+      var s = BY[sl];
+      return '<a class="sc" data-slug="' + sl + '" href="#/a/' + sl + '">' + (s.hero ? '<img src="' + s.hero.th + '" alt="" loading="lazy">' : '') +
+        '<span class="tx"><b><span class="num">' + (i + 1) + '</span> ' + esc(s.name) + '</b><small>' + esc(s.hook || s.sub) + '</small>' +
+        '<i>' + s.spots.length + ' 個看點' + (s.stay ? '・停留 ' + esc(s.stay) : '') + '</i></span></a>';
+    }).join('');
+    app.innerHTML = '<div class="home"><div class="bar"><span class="ib" style="visibility:hidden">⚙︎</span><span class="t">吳哥窟景點導覽 <small id="offbadge" class="note"></small></span><button class="ib" id="gear" aria-label="設定">⚙︎</button></div>' +
+      '<div class="tabs">' + tabs + '</div>' +
+      '<div class="mapwrap" id="mapw"><svg id="map" preserveAspectRatio="xMidYMid meet">' + BM + refs +
+      '<g class="dims">' + dims + '</g><g class="acts">' + acts + '</g>' +
+      '</svg><div class="mapbtn"><button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button><button id="zfit" aria-label="全區">⤢</button></div>' +
+      '<span class="osm">示意圖・底圖 © OpenStreetMap</span></div>' +
+      '<div class="strip" id="strip">' + cards + '</div></div>';
+    map.svg = $('#map'); map.region = rid; map.vb = null;
+    setVB(fitBox(rid));
+    gestures($('#mapw'));
+    $$('.tab').forEach(function (b) { b.onclick = function () { location.hash = '#/r/' + b.dataset.r; }; });
+    $('#gear').onclick = openSheet;
+    var mw = $('#mapw');
+    $('#zin').onclick = function () { var r = mw.getBoundingClientRect(); zoomAt(0.6, r.left + r.width / 2, r.top + r.height / 2); };
+    $('#zout').onclick = function () { var r = mw.getBoundingClientRect(); zoomAt(1.6, r.left + r.width / 2, r.top + r.height / 2); };
+    $('#zfit').onclick = function () { animateTo(fitBox(rid)); };
+    // strip scroll -> select
+    var strip = $('#strip'), st;
+    strip.addEventListener('scroll', function () {
+      clearTimeout(st); st = setTimeout(function () {
+        var mid = strip.scrollLeft + strip.clientWidth / 2, best = null, bd = 1e9;
+        $$('.sc', strip).forEach(function (c) { var d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = c; } });
+        if (best && best.dataset.slug !== map.sel) select(best.dataset.slug, false);
+      }, 140);
+    });
+    select(slug && BY[slug] && BY[slug].region === rid ? slug : R.slugs[0], !!slug);
+    offline.render();
+  }
+  var LBL = { 'phimeanakas': [-16, 5, 'end'], 'baphuon': [-16, 8, 'end'], 'victory-gate': [-16, -4, 'end'], 'elephant-terrace': [16, 12, 'start'],
+    'leper-king-terrace': [16, -2, 'start'], 'chau-say-tevoda': [16, 14, 'start'], 'thommanon': [16, -4, 'start'], 'prasat-prei': [16, 14, 'start'],
+    'banteay-prei': [-16, -2, 'end'], 'preah-ko': [16, 12, 'start'], 'bakong': [16, 8, 'start'], 'roluos': [-16, 0, 'end'], 'srah-srang': [16, 12, 'start'] };
+  function label(s) { var o = LBL[s.slug] || [16, 5, 'start']; return '<text class="l" x="' + o[0] + '" y="' + o[1] + '" text-anchor="' + o[2] + '">' + esc(shortName(s.name)) + '</text>'; }
+  function shortName(n) { return n.replace(/（[^）]*）/g, '').replace(/｜.*/, ''); }
+
+  // ---------------------------------------------------------------- site
+  function regionList(s) { return D.regions.filter(function (r) { return r.id === s.region; })[0].slugs; }
+  function viewSite(slug, tab) {
+    stopTTS();
+    var s = BY[slug]; if (!s) { location.hash = '#/'; return; }
+    tab = tab || 'spots';
+    var L = regionList(s), i = L.indexOf(slug), prev = L[i - 1], nxt = L[i + 1];
+    var R = D.regions.filter(function (r) { return r.id === s.region; })[0];
+    var tabs = [['spots', '看點 ' + s.spots.length], ['story', '故事'], ['photos', '照片 ' + s.photos.length], ['info', '資訊']];
+    app.innerHTML = '<div class="bar"><a class="ib" href="#/r/' + s.region + '/' + slug + '" aria-label="回地圖">‹ 地圖</a><span class="t">' + esc(shortName(s.name)) + '</span>' +
+      '<a class="ib" ' + (prev ? 'href="#/a/' + prev + '/' + tab + '"' : 'disabled') + ' aria-label="上一個景點">‹</a>' +
+      '<a class="ib" ' + (nxt ? 'href="#/a/' + nxt + '/' + tab + '"' : 'disabled') + ' aria-label="下一個景點">›</a>' +
+      '<button class="ib" id="gear" aria-label="設定">⚙︎</button></div>' +
+      '<div class="hero" style="background-image:url(\'' + (s.hero ? s.hero.src : '') + '\')"><div class="ht"><h1>' + esc(s.name) + '</h1>' +
+      (s.sub ? '<p>' + esc(s.sub) + '</p>' : '') + '<span class="chip">' + esc(R.name) + ' ' + (i + 1) + '/' + L.length + '</span>' + (s.stay ? '<span class="chip">建議停留 ' + esc(s.stay) + '</span>' : '') + '</div></div>' +
+      '<div class="stabs">' + tabs.map(function (t) { return '<button class="stab' + (t[0] === tab ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="panel" id="panel"></div>';
+    $('#gear').onclick = openSheet;
+    $$('.stab').forEach(function (b) { b.onclick = function () { history.replaceState(null, '', '#/a/' + slug + '/' + b.dataset.t); renderPanel(s, b.dataset.t); $$('.stab').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+    renderPanel(s, tab);
+    window.scrollTo(0, 0);
+    swipeNav(app, prev ? '#/a/' + prev + '/' + tab : null, nxt ? '#/a/' + nxt + '/' + tab : null, '.hero');
+  }
+  function renderPanel(s, tab) {
+    stopTTS();
+    var p = $('#panel'), h = '';
+    if (tab === 'spots') {
+      h += s.spots.map(function (sp, i) {
+        var im = sp.imgs[0];
+        return '<a class="spl" href="#/a/' + s.slug + '/s/' + (i + 1) + '">' + (im ? '<img src="' + im.th + '" alt="" loading="lazy">' : '<span class="ph">' + (i + 1) + '</span>') +
+          '<span><b><span class="num">' + (i + 1) + '</span> ' + esc(sp.h) + '</b><small>' + esc(sp.pv) + '</small></span></a>';
+      }).join('');
+      if (s.spotIntro) h = '<details class="acc"><summary><b>到了現場怎麼看</b><small>先讀這段，再點下面的看點</small></summary><div class="in" id="si">' +
+        '<button class="rd" data-read="si" data-label="現場怎麼看">🔊 朗讀</button>' + s.spotIntro + '</div></details>' + h;
+      if (!s.spots.length) h += '<p class="note">這篇沒有分看點，請看「故事」。</p>';
+    } else if (tab === 'story') {
+      if (s.lead) h += '<div class="card" id="lead"><button class="rd" data-read="lead" data-label="' + esc(shortName(s.name)) + '開場">🔊 朗讀</button>' + s.lead + '</div>';
+      h += s.story.map(function (st, i) {
+        return '<details class="acc"><summary><b>' + esc(st.h) + '</b><small>' + esc(st.pv) + '</small></summary><div class="in" id="st' + i + '">' +
+          '<button class="rd" data-read="st' + i + '" data-label="' + esc(st.h) + '">🔊 朗讀這段</button>' + st.html + '</div></details>';
+      }).join('');
+    } else if (tab === 'photos') {
+      h += '<div class="grid">' + s.photos.map(function (ph, i) { return '<img src="' + ph.th + '" alt="' + esc(ph.alt) + '" loading="lazy" data-g="' + i + '">'; }).join('') + '</div>';
+      if (s.maps.length) h += '<h3>位置圖</h3>' + s.maps.map(function (m, i) { return '<figure><img src="' + m.src + '" alt="' + esc(m.alt) + '" data-m="' + i + '"><figcaption>' + esc(m.alt) + '</figcaption></figure>'; }).join('');
+    } else {
+      if (s.sa) h += '<details class="acc" open><summary><b>StopAsia 包車業者的補充</b><small>建議停留時間與現場重點</small></summary><div class="in">' + s.sa + '</div></details>';
+      h += s.maps.slice(0, 1).map(function (m) { return '<figure><img src="' + m.src + '" alt="' + esc(m.alt) + '" data-m="0"><figcaption>' + esc(m.alt) + '</figcaption></figure>'; }).join('');
+      h += s.info.map(function (it) { return '<details class="acc"><summary><b>' + esc(it.h) + '</b></summary><div class="in">' + it.html + '</div></details>'; }).join('');
+      if (s.lat) h += '<p class="note">座標 ' + s.lat.toFixed(5) + ', ' + s.lon.toFixed(5) + '・<a class="ext" target="_blank" rel="noopener" href="https://maps.apple.com/?ll=' + s.lat + ',' + s.lon + '&q=' + encodeURIComponent(shortName(s.name)) + '">用 Apple 地圖開啟</a></p>';
+    }
+    p.innerHTML = h;
+    $$('[data-g]', p).forEach(function (im) { im.onclick = function () { lightbox(s.photos, +im.dataset.g); }; });
+    $$('[data-m]', p).forEach(function (im) { im.onclick = function () { lightbox(s.maps, +im.dataset.m); }; });
+    $$('figure img[data-zoom]', p).forEach(function (im) { im.onclick = function () { lightbox([{ src: im.getAttribute('src'), alt: im.alt }], 0); }; });
+  }
+
+  // ---------------------------------------------------------------- spots carousel
+  function viewSpot(slug, n) {
+    stopTTS();
+    var s = BY[slug]; if (!s || !s.spots.length) { location.hash = '#/a/' + slug; return; }
+    n = Math.max(1, Math.min(s.spots.length, n || 1));
+    var slides = s.spots.map(function (sp, i) {
+      var pics = sp.imgs.length ? '<div class="pics' + (sp.imgs.length > 1 ? ' many' : '') + '">' + sp.imgs.map(function (im, j) { return '<img src="' + im.src + '" alt="' + esc(im.alt) + '" data-i="' + i + '" data-j="' + j + '">'; }).join('') + '</div>' +
+        '<div class="cap">' + esc(sp.imgs[0].alt) + (sp.imgs.length > 1 ? '（左右滑看 ' + sp.imgs.length + ' 張）' : '') + '</div>' : '';
+      return '<section class="sl">' + pics + '<div class="bd" id="sp' + i + '"><h2><span class="num">' + (i + 1) + '</span><span>' + esc(sp.h) + '</span></h2>' +
+        '<button class="rd" data-read="sp' + i + '" data-label="' + esc(sp.h) + '">🔊 朗讀這個看點</button>' + sp.html + '</div></section>';
+    }).join('');
+    app.innerHTML = '<div class="spv"><div class="bar"><a class="ib" href="#/a/' + slug + '/spots" aria-label="回景點">✕</a><span class="t" id="spt"></span><button class="ib" id="sprev" aria-label="上一個看點">‹</button><button class="ib" id="snext" aria-label="下一個看點">›</button></div>' +
+      '<div class="car" id="car">' + slides + '</div><div class="swipehint">左右滑動切換看點</div><div class="dots" id="dots">' + s.spots.map(function () { return '<i></i>'; }).join('') + '</div></div>';
+    var car = $('#car'), cur = n - 1;
+    function upd(i) {
+      cur = i;
+      $('#spt').textContent = shortName(s.name) + '・看點 ' + (i + 1) + '/' + s.spots.length;
+      $$('#dots i').forEach(function (d, k) { d.classList.toggle('on', k === i); });
+      $('#sprev').disabled = i === 0; $('#snext').disabled = i === s.spots.length - 1;
+      history.replaceState(null, '', '#/a/' + slug + '/s/' + (i + 1));
+    }
+    requestAnimationFrame(function () { car.scrollLeft = cur * car.clientWidth; upd(cur); });
+    var t;
+    car.addEventListener('scroll', function () {
+      clearTimeout(t); t = setTimeout(function () { var i = Math.round(car.scrollLeft / car.clientWidth); if (i !== cur) { stopTTS(); upd(i); } }, 90);
+    });
+    function go(i) { car.scrollTo({ left: i * car.clientWidth, behavior: 'smooth' }); }
+    $('#sprev').onclick = function () { go(Math.max(0, cur - 1)); };
+    $('#snext').onclick = function () { go(Math.min(s.spots.length - 1, cur + 1)); };
+    $$('.pics img', car).forEach(function (im) { im.onclick = function () { var sp = s.spots[+im.dataset.i]; lightbox(sp.imgs, +im.dataset.j); }; });
+  }
+
+  // ---------------------------------------------------------------- lightbox
+  function lightbox(list, i) {
+    var d = document.createElement('div'); d.className = 'lb';
+    d.innerHTML = '<span class="ct" id="lbc"></span><button class="x" aria-label="關閉">✕</button><div class="car" id="lbcar">' +
+      list.map(function (p) { return '<section class="sl"><img src="' + p.src + '" alt=""><div class="cap">' + esc(p.alt) + '</div></section>'; }).join('') + '</div>';
+    document.body.appendChild(d);
+    var car = $('#lbcar', d);
+    function upd() { var k = Math.round(car.scrollLeft / car.clientWidth); $('#lbc', d).textContent = list.length > 1 ? (k + 1) + ' / ' + list.length : ''; }
+    requestAnimationFrame(function () { car.scrollLeft = i * car.clientWidth; upd(); });
+    car.addEventListener('scroll', upd);
+    $('.x', d).onclick = function () { d.remove(); };
+  }
+
+  // ---------------------------------------------------------------- swipe between sites (on hero)
+  function swipeNav(root, prevH, nextH, sel) {
+    var el = $(sel, root); if (!el) return;
+    var x0 = null, y0 = null;
+    el.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    el.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (dx < 0 && nextH) location.hash = nextH; if (dx > 0 && prevH) location.hash = prevH; }
+    });
+  }
+
+  // ---------------------------------------------------------------- router
+  function route() {
+    var h = location.hash.replace(/^#\/?/, '').split('/');
+    if (h[0] === 'a' && h[1]) {
+      if (h[2] === 's') viewSpot(h[1], parseInt(h[3], 10)); else viewSite(h[1], h[2]);
+    } else if (h[0] === 'r') viewHome(h[1], h[2]);
+    else viewHome();
+  }
+  window.addEventListener('hashchange', route);
+
+  // ---------------------------------------------------------------- boot
+  Promise.all([fetch('data.json').then(function (r) { return r.json(); }), fetch('basemap.svg').then(function (r) { return r.text(); }).catch(function () { return ''; })])
+    .then(function (res) {
+      D = res[0]; BM = res[1];
+      D.sites.forEach(function (s) { BY[s.slug] = s; });
+      route(); offline.init();
+    }).catch(function () { app.innerHTML = '<div class="loading">載入失敗。第一次使用需要連上網路。</div>'; });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();

@@ -1,4 +1,4 @@
-# 吳哥窟慢遊導覽（離線版）
+# 吳哥窟景點導覽（離線版）
 
 給 iPhone 使用的離線導覽網站：用 Safari 打開 https://cason-wu.github.io/angkor-guide/ ，按分享 › 加入主畫面，在有網路時從主畫面打開一次，等首頁進度到 100%。
 
