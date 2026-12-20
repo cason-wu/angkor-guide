@@ -108,7 +108,7 @@ def main():
             spot["short"] = c["short"]
             spot["pv"] = c["find"]
 
-    illust = re.compile(r"故事插圖|插圖|細密畫|古畫|平面圖")
+    illust = re.compile(r"故事插圖|故事圖|插圖|細密畫|古畫|平面圖")
     for site in data["sites"]:
         if site["slug"] in times:
             site["time"] = times[site["slug"]]
