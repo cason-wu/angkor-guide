@@ -214,3 +214,39 @@ a.ext::after{content:" ↗";font-size:.8em}
 .timechips{padding:.35rem .7rem .1rem;background:var(--bg)}
 .timecard{border-color:var(--acc2)}
 .timecard p{margin:.25rem 0 0}
+
+/* iPhone SE2 and other small screens: give the map its space back */
+@media (max-width:400px), (max-height:720px){
+  body{font-size:15.5px}
+  .bar{padding-top:calc(.2rem + var(--sat));padding-bottom:.2rem}
+  .bar .t{font-size:15px}
+  .ib{min-width:38px;min-height:38px}
+  .installhint{font-size:.8em;padding:.35rem .6rem;line-height:1.35}
+  .installhint button{min-height:34px;padding:.25rem .55rem}
+  .tabs{padding:.3rem .5rem .15rem;gap:.25rem}
+  .tab{padding:.32rem .8rem;font-size:14px;min-height:36px}
+  .timechips{padding:.1rem .5rem .3rem;gap:.25rem}
+  .chipbtn{padding:.28rem .7rem;font-size:13.5px;min-height:36px}
+  .mapwrap{min-height:150px}
+  .strip{padding:.45rem .55rem calc(.5rem + var(--sab));gap:.5rem}
+  .sc{flex-basis:78%;padding:.4rem}
+  .sc img{width:54px;height:54px}
+  .sc b{font-size:14px}
+  .sc small{display:none}
+  .sc i{font-size:11px}
+  .timebadge{font-size:.72em;margin-top:.15rem}
+  .sc .modebtns{margin-top:.35rem}
+  .sc .modebtns a{padding:.3rem .2rem;min-height:36px;font-size:.85em}
+  .hero{height:24vh;min-height:150px}
+  .hero .ht{padding:.7rem .8rem}
+  .hero h1{font-size:1.22em}
+  .hero p{font-size:.82em}
+  .chip{font-size:.78em;padding:.15rem .5rem}
+  .stabs button{padding:.55rem .2rem;font-size:.95em}
+  .card{padding:.7rem .8rem;margin:.55rem 0}
+  .bigbtn{padding:.7rem;min-height:46px;margin:.55rem 0}
+  h2.sec{margin:.9rem 0 .4rem;font-size:1.05em}
+}
+@media (max-width:400px), (max-height:720px){
+  .sl .pics img{height:27vh}
+}
