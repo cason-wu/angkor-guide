@@ -319,13 +319,35 @@
     stopTTS();
     var p = $('#panel'), h = '';
     if (tab === 'spots') {
+      // overview map(s) with every spot's number placed on the site plan
+      var groups = {};
+      s.spots.forEach(function (sp, i) {
+        if (sp.loc && sp.loc.id != null && s.views[sp.loc.v]) {
+          var k = sp.loc.v + '|' + sp.loc.id;
+          (groups[k] = groups[k] || { v: sp.loc.v, x: sp.loc.x, y: sp.loc.y, label: sp.loc.label, n: [] }).n.push(i + 1);
+        }
+      });
+      var used = {};
+      Object.keys(groups).forEach(function (k) { used[groups[k].v] = 1; });
+      var vlist = Object.keys(used).map(Number);
+      if (!vlist.length && s.views.length) vlist = [0];
+      h += vlist.map(function (vi) {
+        var v = s.views[vi];
+        var pins = Object.keys(groups).filter(function (k) { return groups[k].v === vi; }).map(function (k) {
+          var g = groups[k];
+          return '<a class="opin" href="#/a/' + s.slug + '/s/' + g.n[0] + '" style="left:' + (g.x * 100) + '%;top:' + (g.y * 100) + '%" title="' + esc(g.label) + '">' + g.n.join('·') + '</a>';
+        }).join('');
+        return '<div class="omap"><img src="' + v.src + '" alt="位置圖" data-ov="' + vi + '">' + pins + '</div>';
+      }).join('');
+      if (vlist.length) h += '<p class="note omnote">紅色數字＝下面的看點編號，點數字直接打開。圖上原有的小編號是區域代號。</p>';
       h += s.spots.map(function (sp, i) {
         var im = sp.imgs[0];
+        var where = sp.loc && sp.loc.id != null ? '📍 ' + esc(sp.loc.label) : '📍 圖上沒有單獨標號，看內文描述';
         return '<a class="spl" href="#/a/' + s.slug + '/s/' + (i + 1) + '">' + (im ? '<img src="' + im.th + '" alt="" loading="lazy">' : '<span class="ph">' + (i + 1) + '</span>') +
-          '<span><b><span class="num">' + (i + 1) + '</span> ' + esc(sp.h) + '</b><small>' + esc(sp.pv) + '</small></span></a>';
+          '<span><b><span class="num">' + (i + 1) + '</span> ' + esc(sp.h) + '</b><small>' + esc(sp.pv) + '</small><small class="wh">' + where + '</small></span></a>';
       }).join('');
-      if (s.spotIntro) h = '<details class="acc"><summary><b>到了現場怎麼看</b><small>先讀這段，再點下面的看點</small></summary><div class="in" id="si">' +
-        '<button class="rd" data-read="si" data-label="現場怎麼看">🔊 朗讀</button>' + s.spotIntro + '</div></details>' + h;
+      if (s.spotIntro) h += '<details class="acc"><summary><b>到了現場怎麼看</b><small>整體參觀順序與提醒</small></summary><div class="in" id="si">' +
+        '<button class="rd" data-read="si" data-label="現場怎麼看">🔊 朗讀</button>' + s.spotIntro + '</div></details>';
       if (!s.spots.length) h += '<p class="note">這篇沒有分看點，請看「故事」。</p>';
     } else if (tab === 'story') {
       if (s.lead) h += '<div class="card" id="lead"><button class="rd" data-read="lead" data-label="' + esc(shortName(s.name)) + '開場">🔊 朗讀</button>' + s.lead + '</div>';
@@ -344,6 +366,7 @@
     }
     p.innerHTML = h;
     $$('[data-g]', p).forEach(function (im) { im.onclick = function () { lightbox(s.photos, +im.dataset.g); }; });
+    $$('[data-ov]', p).forEach(function (im) { im.onclick = function () { lightbox([{ src: im.getAttribute('src'), alt: '位置圖' }], 0); }; });
     $$('[data-m]', p).forEach(function (im) { im.onclick = function () { lightbox(s.maps, +im.dataset.m); }; });
     $$('figure img[data-zoom]', p).forEach(function (im) { im.onclick = function () { lightbox([{ src: im.getAttribute('src'), alt: im.alt }], 0); }; });
   }
