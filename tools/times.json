@@ -1,0 +1,187 @@
+{
+ "angkor-wat": {
+  "cat": "sunrise",
+  "label": "日出・清晨",
+  "why": "北倒影池看日出，日出後浮雕長廊人最少；下午西面順光也好拍"
+ },
+ "south-gate": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "進城順路，晨光照面塔，避開中午車流"
+ },
+ "bayon": {
+  "cat": "midday",
+  "label": "中午",
+  "why": "旅行團午餐時人少，頂光正好照亮微笑面塔"
+ },
+ "elephant-terrace": {
+  "cat": "midday",
+  "label": "中午",
+  "why": "接巴戎寺順路，無遮蔭，停留短不怕曬"
+ },
+ "leper-king-terrace": {
+  "cat": "midday",
+  "label": "中午",
+  "why": "接巴戎寺順路，狹廊裡有陰影"
+ },
+ "angkor-thom": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "南門進城走一圈，上午光線好、人較少"
+ },
+ "baphuon": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "參道無遮蔭，早上走不曬，西側臥佛順光"
+ },
+ "phimeanakas": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "王宮區順路，上午樹蔭多"
+ },
+ "victory-gate": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "出城往托瑪儂方向順路，面塔晨光清楚"
+ },
+ "chau-say-tevoda": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "和托瑪儂一起看，東向門廊晨光最好"
+ },
+ "thommanon": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "女神像晨光柔和，之後團客才到"
+ },
+ "ta-keo": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "階梯陡又曬，早上爬最安全"
+ },
+ "ta-prohm": {
+  "cat": "morning",
+  "label": "上午10點前",
+  "why": "10點前最安靜，11點後團客塞滿；或14點後再來"
+ },
+ "banteay-kdei": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "接塔普倫順路，長廊晨光有層次"
+ },
+ "phnom-bakheng": {
+  "cat": "sunset",
+  "label": "日落",
+  "why": "看夕陽與吳哥窟全景，旺季15:30-16:00到山腳"
+ },
+ "preah-khan": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "大圈起點，早上人少，門框光影最美"
+ },
+ "neak-pean": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "接聖劍寺順路，水面晨光平靜"
+ },
+ "ta-som": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "大圈順路，東門樹根上午順光"
+ },
+ "krol-ko": {
+  "cat": "anytime",
+  "label": "任何時間",
+  "why": "小寺安靜，配合大圈動線順路看"
+ },
+ "prasat-prei": {
+  "cat": "anytime",
+  "label": "任何時間",
+  "why": "森林小寺，配合聖劍寺一帶順路看"
+ },
+ "banteay-prei": {
+  "cat": "anytime",
+  "label": "任何時間",
+  "why": "森林小寺，配合聖劍寺一帶順路看"
+ },
+ "north-gate": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "進出城順路，避開中午車流與烈日"
+ },
+ "prasat-kravan": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "塔內磚雕靠門口進光，上午最清楚"
+ },
+ "srah-srang": {
+  "cat": "sunrise",
+  "label": "日出",
+  "why": "吳哥最安靜的日出點，平台朝東看水面金光"
+ },
+ "pre-rup": {
+  "cat": "sunset",
+  "label": "日落",
+  "why": "紅磚傍晚泛紅，人比巴肯山少的日落點"
+ },
+ "east-mebon": {
+  "cat": "afternoon",
+  "label": "下午",
+  "why": "接變身塔日落前順路，石象夕照好看"
+ },
+ "banteay-srei": {
+  "cat": "morning",
+  "label": "清晨7:30-9:00",
+  "why": "團客9點後到，粉紅砂岩晨光最美"
+ },
+ "banteay-samre": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "接女王宮順路，上午光線進門框"
+ },
+ "kbal-spean": {
+  "cat": "morning",
+  "label": "上午",
+  "why": "步道上山趁涼，河床水光上午最清楚"
+ },
+ "phnom-kulen": {
+  "cat": "daytrip",
+  "label": "一日・早出發",
+  "why": "車輛上山限上午，臥佛與瀑布排一整天"
+ },
+ "beng-mealea": {
+  "cat": "daytrip",
+  "label": "一日・上午到",
+  "why": "車程約1小時，上午到人少、光線進廢墟"
+ },
+ "roluos": {
+  "cat": "afternoon",
+  "label": "下午",
+  "why": "離暹粒近，下午半天剛好，人少"
+ },
+ "bakong": {
+  "cat": "afternoon",
+  "label": "下午",
+  "why": "夕照照寺山，登頂不曬"
+ },
+ "preah-ko": {
+  "cat": "afternoon",
+  "label": "下午",
+  "why": "接巴孔寺順路，磚塔夕照最紅"
+ },
+ "lolei": {
+  "cat": "afternoon",
+  "label": "下午",
+  "why": "接羅洛士順路，傍晚有現代佛寺生活感"
+ },
+ "koh-ker": {
+  "cat": "daytrip",
+  "label": "一日・早出發",
+  "why": "車程約2.5小時，金字塔無遮蔭，早到早登"
+ },
+ "preah-vihear": {
+  "cat": "closed",
+  "label": "目前關閉",
+  "why": "2026年12月查核仍關閉，重開前不要前往"
+ }
+}
