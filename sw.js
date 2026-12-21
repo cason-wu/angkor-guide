@@ -1,20 +1,36 @@
-const VERSION='31f145d15d';
+const VERSION='f3f223aab8';
 const CACHE='angkor-'+VERSION;
 const CORE=["./", "app.js", "basemap.svg", "data.json", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest", "style.css", "precache.json"];
 self.addEventListener('install',e=>{
-  e.waitUntil(caches.open(CACHE).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))).then(()=>self.skipWaiting()));
+  // Every core file must arrive. If one fails (flaky Wi-Fi) the install
+  // fails and the browser retries on the next visit, so old and new
+  // app.js / data.json are never mixed in one cache.
+  e.waitUntil(caches.open(CACHE)
+    .then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'}))))
+    .then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',e=>{
-  // Migrate already-downloaded images from older caches before deleting
-  // them, so an update never forces a full re-download before a trip.
+  // Move already-downloaded photos from older caches so an update never
+  // forces a full re-download. Only photos the new version still lists
+  // are moved (photo files carry a content hash in their name, so a
+  // changed photo gets a new name and is downloaded fresh); old core
+  // files and photos that are no longer used are dropped.
   e.waitUntil((async()=>{
     const ks=await caches.keys();
     const old=ks.filter(k=>k.startsWith('angkor-')&&k!==CACHE);
     if(old.length){
       const cur=await caches.open(CACHE);
+      let keep=null;
+      try{
+        const r=await cur.match('precache.json');
+        if(r){ const pc=await r.json(); keep=new Set(pc.images.map(u=>new URL(u,self.registration.scope).pathname)); }
+      }catch(err){ keep=null; }
       for(const k of old){
         const oc=await caches.open(k);
         for(const req of await oc.keys()){
+          const path=new URL(req.url).pathname;
+          if(!path.includes('/img/')) continue;
+          if(keep && !keep.has(path)) continue;
           if(!(await cur.match(req,{ignoreSearch:true}))){
             const r=await oc.match(req);
             if(r) await cur.put(req,r);

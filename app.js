@@ -426,9 +426,9 @@
     setVB({ x: ux - (ux - vb.x) * k, y: uy - (uy - vb.y) * k, w: nw, h: nh });
   }
   function gestures(el) {
-    var pts = {}, last = null, moved = 0;
+    var pts = {}, moved = 0;
     function arr() { return Object.keys(pts).map(function (k) { return pts[k]; }); }
-    el.addEventListener('pointerdown', function (e) { pts[e.pointerId] = { x: e.clientX, y: e.clientY }; last = null; moved = 0; el.setPointerCapture && el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointerdown', function (e) { pts[e.pointerId] = { x: e.clientX, y: e.clientY }; moved = 0; el.setPointerCapture && el.setPointerCapture(e.pointerId); });
     el.addEventListener('pointermove', function (e) {
       if (!pts[e.pointerId]) return;
       var p = pts[e.pointerId], a = arr();
@@ -516,7 +516,7 @@
       var list = D.sites.filter(function (s) {
         if (filter !== 'all' && s.region !== filter) return false;
         if (!q) return true;
-        return (s.name + s.sub + s.hook + briefOne(s) + s.spots.map(function (sp) { return sp.h + (sp.short || ''); }).join('')).indexOf(q) >= 0;
+        return (s.name + s.sub + s.hook + briefOne(s) + s.spots.map(function (sp) { return sp.h + (sp.short || ''); }).join('')).toLowerCase().indexOf(q.toLowerCase()) >= 0;
       });
       $('#all').innerHTML = list.length ? list.map(siteCard).join('') :
         '<p class="note">找不到符合的景點，換個關鍵字試試。</p>';
@@ -642,7 +642,6 @@
   function shortName(n) { return n.replace(/（[^）]*）/g, '').replace(/｜.*/, ''); }
 
   // ---------------------------------------------------------------- site
-  function regionList(s) { return D.regions.filter(function (r) { return r.id === s.region; })[0].slugs; }
   function overviewMap(s, cur) {
     var groups = {};
     s.spots.forEach(function (sp, i) {
@@ -675,8 +674,9 @@
         '<a class="omapgem" href="#/a/' + s.slug + '/onsite" title="隱藏看點">' + ic('search') + s.gems.gems.length + '</a>' : '';
       return '<div class="omap"><img src="' + v.src + '" alt="位置圖" data-ov="' + vi + '">' + pins + gem + '</div>';
     }).join('');
+    var curPinned = cur != null && gl.some(function (g) { return g.n.indexOf(cur + 1) >= 0; });
     if (vlist.length) h += '<p class="note omnote">數字＝看點編號，點數字直接打開' +
-      (cur != null ? '；實心＝你現在這點，虛線圈＝下一點' : '') +
+      (cur != null ? (curPinned ? '；實心＝你現在這點' : '；這一點沒有標在圖上，請看上面的位置說明') + '，虛線圈＝下一點' : '') +
       (s.gems && s.gems.gems ? '；右上角放大鏡＝' + s.gems.gems.length + ' 個隱藏看點（清單在現場走最後）' : '') + '。</p>';
     return h;
   }
@@ -700,7 +700,7 @@
     app.innerHTML = '<div class="bar"><a class="ib" href="#/map/' + s.region + '/' + slug + '" aria-label="回地圖">‹ 地圖</a><span class="t">' + esc(shortName(s.name)) + '</span>' +
       '<a class="ib" href="#/list" aria-label="景點清單">'+ic('list')+'</a>' +
       '<button class="ib" id="gear" aria-label="設定">'+ic('gear')+'</button></div>' +
-      '<div class="hero" style="background-image:url(\'' + (s.hero ? s.hero.src : '') + '\')"><div class="ht"><h1>' + esc(s.name) + '</h1>' +
+      '<div class="hero"' + (s.hero ? ' style="background-image:url(\'' + s.hero.src + '\')"' : '') + '><div class="ht"><h1>' + esc(s.name) + '</h1>' +
       (s.sub ? '<p>' + esc(s.sub) + '</p>' : '') + '<span class="chip">' + esc(R.name) + '</span>' +
       (s.stay ? '<span class="chip">' + esc(stayTxt(s.stay)) + '</span>' : '') +
       '<span class="chip">' + s.spots.length + ' 個看點</span>' +
@@ -788,7 +788,7 @@
       var P = s.prac || {};
       if (B.route) h += '<div class="card pr"><b>怎麼走</b><p>' + esc(B.route) + '</p></div>';
       if (B.skip) h += '<div class="card pr"><b>累了刪</b><p>' + esc(B.skip) + '</p></div>';
-      if (s.region === 'extra') h += '<div class="card pr"><b>照片出處</b><p>Wikimedia Commons，授權與作者見 README。</p></div>';
+      if (s.region === 'extra') h += '<div class="card pr"><b>照片出處</b><p>Wikimedia Commons，作者與授權在照片放大後點 ⓘ 查看。</p></div>';
       if (PRACTICAL[s.slug]) h += '<div class="card pr"><b>現場訣竅</b><ul>' + PRACTICAL[s.slug].map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>';
       if (P['提醒']) h += '<div class="card pr"><b>提醒</b><p>' + P['提醒'] + '</p></div>';
       var finds = (P['現場找'] || []).concat(s.spots.reduce(function (a, sp) { return a.concat(sp.tips || []); }, []));
@@ -830,7 +830,7 @@
     var s = BY[slug]; if (!s || !s.spots.length) { location.hash = '#/a/' + slug; return; }
     n = Math.max(1, Math.min(s.spots.length, n || 1));
     var slides = s.spots.map(function (sp, i) {
-      var pics = sp.imgs.length ? '<div class="pics' + (sp.imgs.length > 1 ? ' many' : '') + '">' + sp.imgs.map(function (im, j) { return '<img src="' + im.src + '" alt="' + esc(im.alt) + '" data-i="' + i + '" data-j="' + j + '">'; }).join('') + '</div>' +
+      var pics = sp.imgs.length ? '<div class="pics' + (sp.imgs.length > 1 ? ' many' : '') + '">' + sp.imgs.map(function (im, j) { return '<img data-src="' + im.src + '" alt="' + esc(im.alt) + '" data-i="' + i + '" data-j="' + j + '">'; }).join('') + '</div>' +
         '<div class="cap">' + esc(capt(sp.imgs[0].alt)) + (sp.imgs.length > 1 ? '（左右滑看 ' + sp.imgs.length + ' 張）' : '') + '</div>' : '';
       var loc = '';
       if (s.views && s.views.length) {
@@ -883,7 +883,11 @@
       $('#sdone').classList.toggle('isdone', done);
       localStorage.setItem('last', JSON.stringify({ slug: slug, n: i + 1 }));
       history.replaceState(null, '', '#/a/' + slug + '/s/' + (i + 1));
-      layoutLoc();
+      // load photos only for this slide and its neighbours
+      [].slice.call(car.querySelectorAll('.sl')).forEach(function (sl, k) {
+        if (Math.abs(k - i) > 1) return;
+        [].slice.call(sl.querySelectorAll('img[data-src]')).forEach(function (im) { im.src = im.dataset.src; im.removeAttribute('data-src'); });
+      });
     }
     requestAnimationFrame(function () { car.scrollLeft = cur * car.clientWidth; upd(cur); });
     var t;
@@ -901,21 +905,6 @@
         if (cur < s.spots.length - 1) go(cur + 1); else upd(cur);
       }
     };
-    function layoutLoc() {
-      $$('.locmap', car).forEach(function (m) {
-        var W = +m.dataset.w, H = +m.dataset.h, cw = m.clientWidth;
-        if (!cw) return;
-        var sc = (cw * 2.2) / W, bw = W * sc, bh = H * sc, ch = Math.min(cw * 0.72, 300);
-        m.style.height = ch + 'px'; m.style.backgroundImage = 'url(' + m.dataset.src + ')'; m.style.backgroundSize = bw + 'px ' + bh + 'px';
-        var mx = +m.dataset.x * bw, my = +m.dataset.y * bh;
-        var ox = Math.max(0, Math.min(bw - cw, mx - cw / 2)), oy = Math.max(0, Math.min(bh - ch, my - ch / 2));
-        m.style.backgroundPosition = (-ox) + 'px ' + (-oy) + 'px';
-        var r = $('.ring', m); r.style.left = (mx - ox) + 'px'; r.style.top = (my - oy) + 'px';
-        m.onclick = function () { lightbox([{ src: m.dataset.src, alt: '位置圖' }], 0); };
-      });
-    }
-    $$('.locacc', car).forEach(function (d) { d.addEventListener('toggle', layoutLoc); });
-    window.addEventListener('resize', layoutLoc);
     $$('.pics img', car).forEach(function (im) { im.onclick = function () { var sp = s.spots[+im.dataset.i]; lightbox(sp.imgs, +im.dataset.j); }; });
   }
 
@@ -951,19 +940,6 @@
       };
     });
   }
-  function hasPrac(s) { var p = s.prac || {}; return !!(p['重點'] || p['提醒'] || (p['現場找'] || []).length || p['規範'] || s.lat); }
-
-  // ---------------------------------------------------------------- swipe between sites (on hero)
-  function swipeNav(root, prevH, nextH, sel) {
-    var el = $(sel, root); if (!el) return;
-    var x0 = null, y0 = null;
-    el.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-    el.addEventListener('touchend', function (e) {
-      if (x0 === null) return;
-      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
-      if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (dx < 0 && nextH) location.hash = nextH; if (dx > 0 && prevH) location.hash = prevH; }
-    });
-  }
 
   // ---------------------------------------------------------------- router
   function route() {
@@ -992,5 +968,18 @@
       D.sites.forEach(function (s) { BY[s.slug] = s; });
     }).then(function () { route(); offline.init(); },
       function () { app.innerHTML = '<div class="loading">載入失敗。第一次使用需要連上網路。</div>'; });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  if ('serviceWorker' in navigator) {
+    // A new version takes over in the background; offer a one-tap reload
+    // instead of making the user open the app twice.
+    var hadCtrl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadCtrl) { hadCtrl = true; return; }
+      if (document.getElementById('updbar')) return;
+      var b = document.createElement('button'); b.id = 'updbar'; b.className = 'updbar';
+      b.textContent = '網站有新版，點這裡更新';
+      b.onclick = function () { location.reload(); };
+      document.body.appendChild(b);
+    });
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
 })();

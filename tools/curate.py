@@ -79,8 +79,8 @@ def main():
                           "stories": [], "where": sp["where"], "find": sp["find"],
                           "short": sp["short"]})
         if slug == "phnom-penh-palace":
-            spots[2]["imgs"] = [{"src": "img/extra/silver-pagoda.svg",
-                                 "th": "img/t/extra/silver-pagoda.svg", "cap": "銀閣寺"}]
+            spots[2]["imgs"] = [{"src": "img/extra/silver-pagoda-a2e03b.jpg",
+                                 "th": "img/t/extra/silver-pagoda-cb8a7a.jpg", "cap": "銀閣寺"}]
         data["sites"].append({
             "slug": slug, "name": ns["name"], "sub": ns["brief"]["one"],
             "hook": ns["brief"]["one"], "region": "extra",
@@ -151,6 +151,13 @@ def main():
                         if not illust.search(im.get("alt", ""))]
             if real:
                 site["hero"] = real[0]
+        # Sites without a cover photo: use the first real photo we have.
+        if not site.get("hero"):
+            cand = [im for im in (site.get("photos") or []) +
+                    [im for sp in site["spots"] for im in sp.get("imgs") or []]
+                    if im.get("src") and im.get("th") and not illust.search(im.get("alt", ""))]
+            if cand:
+                site["hero"] = {k: cand[0][k] for k in ("src", "th", "alt") if k in cand[0]}
         if "brief" not in site:
             one = text_of(site.get("lead"))[:150] or site.get("hook") or site.get("sub") or ""
             site["brief"] = {"one": one, "why": [], "route": "", "skip": ""}
@@ -162,6 +169,11 @@ def main():
                 spot["find"] = tips[0] if tips else ""
             if not spot.get("short"):
                 spot["short"] = clean_short(spot.get("html"))
+
+    # Photo credits for images added outside the notes repo (shown by the ⓘ button).
+    _ec = ROOT / "tools/extracredits.json"
+    if _ec.exists():
+        data.setdefault("credits", {}).update(json.loads(_ec.read_text(encoding="utf-8")))
 
     (ROOT / "data.json").write_text(
         json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n",
