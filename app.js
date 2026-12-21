@@ -438,6 +438,7 @@
       '<p class="howto"><b>出發前</b>先看故事和必看清單，<b>到了現場</b>照看點順序走，每點先找一個細節，再聽一小段故事。</p>' +
       lastHtml +
       '<input id="q" class="search" type="search" placeholder="搜尋景點，例如：女王宮、樹根、微笑" aria-label="搜尋景點">' +
+      '<button class="btn randstory" id="rand">🎲 隨機一個故事（不知道先看哪座時）</button>' +
       '<div class="chips">' + chips + '</div>' +
       '<h2 class="sec">第一次來，先看這幾座</h2><div id="classic">' +
       CLASSIC.map(function (sl) { return siteCard(BY[sl]); }).join('') + '</div>' +
@@ -478,6 +479,7 @@
   function viewMap(rid, slug) {
     stopTTS();
     var tcat = localStorage.getItem('tcat') || 'all';
+    var effCat = tcat === 'now' ? nowCat() : tcat;
     rid = rid || localStorage.getItem('region') || 'small';
     if (!D.regions.some(function (r) { return r.id === rid; })) rid = 'small';
     localStorage.setItem('region', rid);
@@ -486,7 +488,7 @@
     var dims = '', acts = '';
     D.sites.forEach(function (s) {
       if (s.x == null || s.y == null) return;
-      var on = s.region === rid && (tcat === 'all' || (s.time && s.time.cat === tcat)), n = R.slugs.indexOf(s.slug) + 1;
+      var on = s.region === rid && (effCat === 'all' || (s.time && s.time.cat === effCat)), n = R.slugs.indexOf(s.slug) + 1;
       var g = '<g class="mk' + (on ? '' : ' dim') + '" data-slug="' + s.slug + '" data-x="' + s.x + '" data-y="' + s.y + '"><circle r="12"/>' +
         (on ? '<text class="n">' + n + '</text>' + label(s) +
           (s.gems && s.gems.gems ? '<g class="gembadge"><circle cx="10" cy="-10" r="7"/><text x="10" y="-6.5">🔍</text></g>' : '') : '') + '</g>';
@@ -494,7 +496,7 @@
     });
     // dimmed first so active markers draw on top
     var refs = D.refs.map(function (p) { return '<g class="ref" data-x="' + p.x + '" data-y="' + p.y + '"><circle r="5"/><text x="9" y="4">' + esc(p.name) + '</text></g>'; }).join('');
-    var shown = R.slugs.filter(function (sl) { return tcat === 'all' || (BY[sl].time && BY[sl].time.cat === tcat); });
+    var shown = R.slugs.filter(function (sl) { return effCat === 'all' || (BY[sl].time && BY[sl].time.cat === effCat); });
     var cards = (shown.length ? shown : R.slugs).map(function (sl) {
       var s = BY[sl], i = R.slugs.indexOf(sl);
       return '<div class="sc" data-slug="' + sl + '"><a class="scmain" href="#/a/' + sl + '/pre">' + (s.hero ? '<img src="' + s.hero.th + '" alt="" loading="lazy">' : '') +
@@ -510,9 +512,9 @@
       '<div class="installhint"><span>📱 離線使用：按 Safari 分享鈕 › <b>加入主畫面</b>，再從主畫面打開下載離線資料。</span><button id="hint-x" aria-label="關閉提示">知道了</button></div>' : '';
     app.innerHTML = '<div class="home"><div class="bar"><span class="ib" style="visibility:hidden">⚙︎</span><span class="t">吳哥窟景點導覽 <small id="offbadge" class="note"></small></span><a class="ib" href="#/list" aria-label="景點清單">☰</a><button class="ib" id="gear" aria-label="設定">⚙︎</button></div>' +
       hint + '<div class="tabs">' + tabs + '</div>' +
-      '<div class="chips timechips">' + [['all', '全部時段'], ['sunrise', '🌅 日出'], ['morning', '☀️ 上午'], ['midday', '🌞 中午'], ['afternoon', '🌤️ 下午'], ['sunset', '🌇 日落'], ['daytrip', '🚗 一日遠程']]
+      '<div class="chips timechips">' + [['now', '⏰ 現在適合'], ['all', '全部時段'], ['sunrise', '🌅 日出'], ['morning', '☀️ 上午'], ['midday', '🌞 中午'], ['afternoon', '🌤️ 下午'], ['sunset', '🌇 日落'], ['daytrip', '🚗 一日遠程']]
         .map(function (c) { return '<button class="chipbtn' + (c[0] === tcat ? ' on' : '') + '" data-tc="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
-      (tcat !== 'all' && !shown.length ? '<p class="note" style="padding:0 .8rem">這個區域沒有標示該時段的景點，已顯示全部。</p>' : '') +
+      (effCat !== 'all' && !shown.length ? '<p class="note" style="padding:0 .8rem">這個區域沒有標示該時段的景點，已顯示全部。</p>' : '') +
       (R.slugs.some(function (sl) { return BY[sl].gems && BY[sl].gems.gems; }) ? '<p class="note gemlegend">🔍 = 這座景點有隱藏看點，點進去在「現場走」清單最後邊走邊找</p>' : '') +
       '<div class="mapwrap" id="mapw"><svg id="map" preserveAspectRatio="xMidYMid meet">' + BM + refs +
       '<g class="dims">' + dims + '</g><g class="acts">' + acts + '</g>' +
@@ -526,9 +528,10 @@
     $$('[data-tc]').forEach(function (b) {
       b.onclick = function () {
         localStorage.setItem('tcat', b.dataset.tc);
+        var tc = b.dataset.tc === 'now' ? nowCat() : b.dataset.tc;
         var target = rid;
-        if (b.dataset.tc !== 'all' && !D.regions.filter(function (r) { return r.id === rid; })[0].slugs.some(function (sl) { return BY[sl].time && BY[sl].time.cat === b.dataset.tc; })) {
-          var found = D.regions.filter(function (r) { return r.slugs.some(function (sl) { return BY[sl].time && BY[sl].time.cat === b.dataset.tc; }); })[0];
+        if (tc !== 'all' && !D.regions.filter(function (r) { return r.id === rid; })[0].slugs.some(function (sl) { return BY[sl].time && BY[sl].time.cat === tc; })) {
+          var found = D.regions.filter(function (r) { return r.slugs.some(function (sl) { return BY[sl].time && BY[sl].time.cat === tc; }); })[0];
           if (found) target = found.id;
         }
         viewMap(target, null);

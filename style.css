@@ -261,3 +261,4 @@ a.ext::after{content:" ↗";font-size:.8em}
 .gembox{flex:none;width:24px;height:24px;border:2px solid var(--acc);border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--acc);font-weight:800;margin-top:.1rem}
 .gemrow.done{opacity:.55}
 .gemrow.done .gembox{background:var(--acc);color:var(--bg)}
+.randstory{width:100%;margin:.2rem 0 .4rem}
