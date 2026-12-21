@@ -188,6 +188,9 @@ def main():
                 collect(v)
     collect(data["sites"])
     precache["images"] = sorted(imgs)
+    # Total offline size, shown in the settings sheet.
+    total = sum((ROOT / f).stat().st_size for f in precache["core"] + precache["images"] if (ROOT / f).exists())
+    precache["mb"] = round(total / 1048576)
     (ROOT / "precache.json").write_text(
         json.dumps(precache, ensure_ascii=False) + "\n", encoding="utf-8")
 

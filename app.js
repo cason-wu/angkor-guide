@@ -99,13 +99,21 @@
     return s.replace(/零$/, '') || '零';
   }
   function decZh(x) { var p = String(x).split('.'); return numZh(p[0]) + (p[1] ? '點' + p[1].split('').map(function (d) { return ZHNUM[+d]; }).join('') : ''); }
+  function digitsZh(x) { return String(x).split('').map(function (d) { return ZHNUM[+d]; }).join(''); }
+  function timeZh(a, b) { return numZh(a) + '點' + (+b === 0 ? '' : +b === 30 ? '半' : numZh(b) + '分'); }
   function clean(t) {
     return t.replace(/（[A-Za-z0-9 .,'’\-–&\/]+）/g, '')
       .replace(/Devata 女神像/g, '女神像').replace(/Devata/g, '女神像').replace(/Bakan/g, '中央上層').replace(/Gopura/g, '門樓')
+      .replace(/US\$\s?(\d+(?:\.\d+)?)/g, '$1 美元')
       .replace(/(\d),(\d)/g, '$1$2')
-      .replace(/(\d+(?:\.\d+)?)\s*[–—-]\s*(\d+(?:\.\d+)?)/g, function (_, a, b) { return decZh(a) + '到' + decZh(b); })
-      .replace(/(\d+)\.(\d+)/g, function (_, a, b) { return numZh(a) + '點' + b.split('').map(function (d) { return ZHNUM[+d]; }).join(''); })
-      .replace(/(\d+):(\d+)/g, function (_, a, b) { return numZh(a) + '點' + numZh(b) + '分'; })
+      // clock times first, so "7:30-9:00" is not read as a number range
+      .replace(/(\d{1,2}):(\d{2})\s*[–—~～-]\s*(\d{1,2}):(\d{2})/g, function (_, a, b, c, d) { return timeZh(a, b) + '到' + timeZh(c, d); })
+      .replace(/(\d{1,2}):(\d{2})/g, function (_, a, b) { return timeZh(a, b); })
+      // calendar years are read digit by digit: 1113 年 → 一一一三年
+      .replace(/(^|[^\d])(1\d{3}|20\d{2})(\s*)年(?![前後來間代])/g, function (_, p, y, sp) { return p + digitsZh(y) + '年'; })
+      .replace(/(在|於|西元|公元)\s*(\d{3,4})\s*年(?![前後來間代])/g, function (_, p, y) { return p + digitsZh(y) + '年'; })
+      .replace(/(\d+(?:\.\d+)?)\s*[–—~～-]\s*(\d+(?:\.\d+)?)/g, function (_, a, b) { return decZh(a) + '到' + decZh(b); })
+      .replace(/(\d+)\.(\d+)/g, function (_, a, b) { return numZh(a) + '點' + digitsZh(b); })
       .replace(/\d+/g, function (m) { return numZh(m); })
       .replace(/——|—/g, '，').replace(/[→↗›‹＋－]/g, '，')
       .replace(/\s+/g, ' ').trim();
@@ -192,7 +200,7 @@
       '<h3>離線資料</h3><div id="off-t" class="note">檢查中…</div><div class="prog"><i id="off-b"></i></div>' +
       '<button class="btn" id="off-go" hidden>下載全部照片供離線使用</button>' +
       '<button class="btn" id="off-verify">重新檢查離線完整性</button><p class="note" id="off-size"></p>' +
-      '<h3>怎麼裝到 iPhone</h3><ol><li>用 Safari 打開這個網站，按分享鈕 › 加入主畫面。</li><li>從主畫面打開「吳哥導覽」，在 Wi-Fi 下等上面的離線進度到 100%（約 29 MB，下載時讓螢幕亮著）。主畫面的 App 和 Safari 各存一份，要在主畫面的 App 裡下載。</li>' +
+      '<h3>怎麼裝到 iPhone</h3><ol><li>用 Safari 打開這個網站，按分享鈕 › 加入主畫面。</li><li>從主畫面打開「吳哥導覽」，在 Wi-Fi 下等上面的離線進度到 100%（約 <span id="off-mb">' + (offline.mb || 36) + '</span> MB，下載時讓螢幕亮著）。主畫面的 App 和 Safari 各存一份，要在主畫面的 App 裡下載。</li>' +
       '<li>出發前開飛航模式打開一次，確認地圖、景點和照片都出得來，才算真的離線可用。</li></ol>' +
       '<h3>朗讀（聽的導覽）</h3><p class="note">目前聲音：<b id="vcur">' + (voice ? esc(vLabel(voice).name) : '系統預設') + '</b></p><button class="btn" id="vpick">選擇朗讀聲音</button>' +
       '<ul><li>按任何一段的「朗讀」，用手機內建語音念，不需網路。</li><li>下方黑色播放列可暫停、停止、切換語速，播放列的聲音鈕可換聲音。</li><li>沒有聲音：確認側邊靜音開關。</li><li>螢幕鎖定時可能會停，聽的時候讓螢幕亮著。</li></ul>' + VHINT +
@@ -222,6 +230,7 @@
       fetch('precache.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (pc) {
         var all = pc.core.concat(pc.images);
         offline.all = all;
+        if (pc.mb) offline.mb = pc.mb;
         offline.total = all.length;
         var prio = {};
         D.sites.forEach(function (s) {
@@ -309,6 +318,8 @@
   function doneCount(s) { return s.spots.filter(function (_, i) { return isDone(s.slug, i + 1); }).length; }
   function nextUndone(s) { for (var i = 0; i < s.spots.length; i++) if (!isDone(s.slug, i + 1)) return i + 1; return 1; }
   function isMust(s, n) { return (s.must || []).indexOf(n) >= 0; }
+  // stay text from the notes may already say 約 (or describe a group); add 約 only to a bare number
+  function stayTxt(t) { t = String(t || '').trim(); return /^\d/.test(t) ? '約 ' + t : t; }
   function briefOne(s) { return (s.brief && s.brief.one) || s.hook || s.sub || ''; }
 
   // minimal outline icons (stroke, currentColor)
@@ -465,7 +476,7 @@
       '<div class="scb"><b>' + esc(s.name) + (s.status ? '<em class="closed">目前關閉</em>' : '') + '</b>' +
       '<small>' + esc(briefOne(s)) + '</small>' +
       '<span class="metarow">' + timeBadge(s) + '<i>' + s.spots.length + ' 個看點' +
-      (s.stay ? '・約 ' + esc(s.stay) : '') +
+      (s.stay ? '・' + esc(stayTxt(s.stay)) : '') +
       ((s.must || []).length ? '・必看 ' + s.must.length : '') +
       (dc ? '・已走 ' + dc + '/' + s.spots.length : '') +
       (s.gems && s.gems.gems ? '・隱藏看點 ' + s.gems.gems.length : '') + '</i></span>' +
@@ -617,6 +628,13 @@
     select(slug && BY[slug] && BY[slug].region === rid ? slug : (shown[0] || R.slugs[0]), !!slug);
     offline.render();
   }
+  // Re-fit the map when the phone rotates (width changes); ignore the
+  // height-only resizes Safari fires as its toolbar shows and hides.
+  var lastW = window.innerWidth;
+  window.addEventListener('resize', function () {
+    if (window.innerWidth === lastW) return; lastW = window.innerWidth;
+    if (map.svg && document.body.contains(map.svg)) setVB(fitBox(map.region));
+  });
   var LBL = { 'phimeanakas': [-16, 5, 'end'], 'baphuon': [-16, 8, 'end'], 'victory-gate': [-16, -4, 'end'], 'elephant-terrace': [16, 12, 'start'],
     'leper-king-terrace': [16, -2, 'start'], 'chau-say-tevoda': [-16, 16, 'end'], 'thommanon': [16, -4, 'start'], 'prasat-prei': [16, 14, 'start'],
     'banteay-prei': [-16, -2, 'end'], 'preah-ko': [16, 16, 'start'], 'bakong': [16, 10, 'start'], 'lolei': [16, -4, 'start'], 'roluos': [-16, -10, 'end'], 'srah-srang': [16, 12, 'start'] };
@@ -684,7 +702,7 @@
       '<button class="ib" id="gear" aria-label="設定">'+ic('gear')+'</button></div>' +
       '<div class="hero" style="background-image:url(\'' + (s.hero ? s.hero.src : '') + '\')"><div class="ht"><h1>' + esc(s.name) + '</h1>' +
       (s.sub ? '<p>' + esc(s.sub) + '</p>' : '') + '<span class="chip">' + esc(R.name) + '</span>' +
-      (s.stay ? '<span class="chip">約 ' + esc(s.stay) + '</span>' : '') +
+      (s.stay ? '<span class="chip">' + esc(stayTxt(s.stay)) + '</span>' : '') +
       '<span class="chip">' + s.spots.length + ' 個看點</span>' +
       (s.time ? '<span class="chip timechip">' + ic(TIMEICON[s.time.cat] || 'clock') + esc(s.time.label) + '</span>' : '') +
       (s.gems && s.gems.rating ? '<span class="chip">'+ic('star')+' Mr.Angkor 推薦 ' + s.gems.rating + '</span>' : '') + '</div>' +
@@ -702,7 +720,7 @@
     var p = $('#panel'), h = '', B = s.brief || {};
     if (tab === 'pre') {
       if (s.status) h += '<div class="card statuswarn">'+ic('alert')+' ' + esc(s.status) + '</div>';
-      if (s.time) h += '<div class="card timecard"><b>' + (TIMEICON[s.time.cat] || '') + ' 建議時段：' + esc(s.time.label) + '</b><p>' + esc(s.time.why) + '</p></div>';
+      if (s.time) h += '<div class="card timecard"><b>' + ic(TIMEICON[s.time.cat] || 'clock') + ' 建議時段：' + esc(s.time.label) + '</b><p>' + esc(s.time.why) + '</p></div>';
       h += '<div class="card brief" id="brief"><h3>30 秒看懂</h3><p>' + esc(briefOne(s)) + '</p>';
       if (B.why && B.why.length) h += '<ul>' + B.why.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>';
       if (B.route) h += '<p><b>怎麼走：</b>' + esc(B.route) + '</p>';
