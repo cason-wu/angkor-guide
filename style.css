@@ -262,3 +262,8 @@ a.ext::after{content:" ↗";font-size:.8em}
 .gemrow.done{opacity:.55}
 .gemrow.done .gembox{background:var(--acc);color:var(--bg)}
 .randstory{width:100%;margin:.2rem 0 .4rem}
+.ic{width:1.05em;height:1.05em;vertical-align:-0.18em;flex:none}
+.ib .ic{width:20px;height:20px;vertical-align:middle}
+.chipbtn .ic,.timebadge .ic{margin-right:.25em}
+.modebtns a .ic,.stabs button .ic{margin-right:.3em}
+.ph .ic{width:34px;height:34px;color:var(--mut)}

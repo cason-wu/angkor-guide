@@ -149,7 +149,7 @@
     if (!blocks.length) blocks = [el];
     tts.token++; synth.cancel();
     tts.blocks = blocks; tts.idx = -1; tts.q = []; tts.qi = 0; tts.paused = false; tts.on = true;
-    plLabel.textContent = '🔊 ' + label; plPause.textContent = '❚❚'; player.hidden = false;
+    plLabel.innerHTML = ic('volume') + ' ' + esc(label); plPause.textContent = '❚❚'; player.hidden = false;
     var my = tts.token; setTimeout(function () { next(my); }, 120);
   }
   function stopTTS() {
@@ -186,7 +186,7 @@
       '<h3>怎麼裝到 iPhone</h3><ol><li>用 Safari 打開這個網站，按分享鈕 › 加入主畫面。</li><li>從主畫面打開「吳哥導覽」，在 Wi-Fi 下等上面的離線進度到 100%（約 29 MB，下載時讓螢幕亮著）。主畫面的 App 和 Safari 各存一份，要在主畫面的 App 裡下載。</li>' +
       '<li>出發前開飛航模式打開一次，確認地圖、景點和照片都出得來，才算真的離線可用。</li></ol>' +
       '<h3>朗讀（聽的導覽）</h3><p class="note">目前聲音：<b id="vcur">' + (voice ? esc(vLabel(voice).name) : '系統預設') + '</b></p><button class="btn" id="vpick">選擇朗讀聲音</button>' +
-      '<ul><li>按任何一段的「🔊 朗讀」，用手機內建語音念，不需網路。</li><li>下方黑色播放列可暫停、停止、切換語速，🗣 可換聲音。</li><li>沒有聲音：確認側邊靜音開關。</li><li>螢幕鎖定時可能會停，聽的時候讓螢幕亮著。</li></ul>' + VHINT +
+      '<ul><li>按任何一段的「朗讀」，用手機內建語音念，不需網路。</li><li>下方黑色播放列可暫停、停止、切換語速，播放列的聲音鈕可換聲音。</li><li>沒有聲音：確認側邊靜音開關。</li><li>螢幕鎖定時可能會停，聽的時候讓螢幕亮著。</li></ul>' + VHINT +
       '<h3>資料來源</h3><p class="note">景點導覽文字來自你的旅遊筆記；照片多來自 Wikimedia Commons，作者與授權在照片放大後點 ⓘ 查看。地圖底圖 © <a class="ext" target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 貢獻者（ODbL）。區域分類與建議停留時間參考 <a class="ext" target="_blank" rel="noopener" href="' + esc(D.stopasia) + '">StopAsia 包車行程</a>。開放時間、票價與修復範圍以現場公告為準。</p></div>';
     sh.hidden = false;
     sh.onclick = function (e) { if (e.target === sh || e.target.id === 'sh-x') sh.hidden = true; };
@@ -301,8 +301,33 @@
   function nextUndone(s) { for (var i = 0; i < s.spots.length; i++) if (!isDone(s.slug, i + 1)) return i + 1; return 1; }
   function isMust(s, n) { return (s.must || []).indexOf(n) >= 0; }
   function briefOne(s) { return (s.brief && s.brief.one) || s.hook || s.sub || ''; }
-  var TIMEICON = { sunrise: '🌅', morning: '☀️', midday: '🌞', afternoon: '🌤️', sunset: '🌇', anytime: '🕐', daytrip: '🚗', closed: '⛔' };
-  function timeBadge(s) { return s.time ? '<em class="timebadge">' + (TIMEICON[s.time.cat] || '') + ' ' + esc(s.time.label) + '</em>' : ''; }
+
+  // minimal outline icons (stroke, currentColor)
+  var ICONS = {
+    book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+    compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+    search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    sunrise: '<path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="9" x2="12" y2="2"/><polyline points="4.22 10.22 5.64 11.64"/><polyline points="1 18 2 18"/><polyline points="21 18 23 18"/><polyline points="18.36 11.64 19.78 10.22"/><polyline points="23 22 1 22"/><polyline points="8 6 12 2 16 6"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/>',
+    sunset: '<path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="9"/><polyline points="4.22 10.22 5.64 11.64"/><polyline points="1 18 2 18"/><polyline points="21 18 23 18"/><polyline points="18.36 11.64 19.78 10.22"/><polyline points="23 22 1 22"/><polyline points="16 5 12 9 8 5"/>',
+    car: '<path d="M5 17h-2v-6l2-5h9l4 5h3a2 2 0 0 1 2 2v4h-2"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><line x1="10" y1="17.5" x2="15" y2="17.5"/>',
+    pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+    star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+    shuffle: '<polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>',
+    map: '<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    list: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    landmark: '<line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/>',
+    camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+    alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    ban: '<circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>'
+  };
+  function ic(n) { return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[n] + '</svg>'; }
+  var TIMEICON = { sunrise: 'sunrise', morning: 'sun', midday: 'sun', afternoon: 'sun', sunset: 'sunset', anytime: 'clock', daytrip: 'car', closed: 'ban' };
+  function timeBadge(s) { return s.time ? '<em class="timebadge">' + ic(TIMEICON[s.time.cat] || 'clock') + esc(s.time.label) + '</em>' : ''; }
   // External links are dead weight offline; keep their text only.
   function cleanHtml(html) {
     return String(html || '').replace(/<a [^>]*class="ext"[^>]*>(.*?)<\/a>/g, '$1')
@@ -408,16 +433,16 @@
   function siteCard(s) {
     var dc = doneCount(s);
     return '<div class="sitecard">' +
-      (s.hero ? '<img src="' + s.hero.th + '" alt="" loading="lazy">' : '<span class="ph">🏛</span>') +
+      (s.hero ? '<img src="' + s.hero.th + '" alt="" loading="lazy">' : '<span class="ph">' + ic('landmark') + '</span>') +
       '<div class="scb"><b>' + esc(s.name) + (s.status ? '<em class="closed">目前關閉</em>' : '') + '</b>' +
       '<small>' + esc(briefOne(s)) + '</small>' +
       '<span class="metarow">' + timeBadge(s) + '<i>' + s.spots.length + ' 個看點' +
       (s.stay ? '・約 ' + esc(s.stay) : '') +
       ((s.must || []).length ? '・必看 ' + s.must.length : '') +
       (dc ? '・已走 ' + dc + '/' + s.spots.length : '') +
-      (s.gems && s.gems.gems ? '・🔍隱藏看點 ' + s.gems.gems.length : '') + '</i></span>' +
-      '<div class="modebtns"><a href="#/a/' + s.slug + '/pre">📖 出發前</a>' +
-      '<a class="go" href="#/a/' + s.slug + '/onsite">🚶 現場走</a></div></div></div>';
+      (s.gems && s.gems.gems ? '・隱藏看點 ' + s.gems.gems.length : '') + '</i></span>' +
+      '<div class="modebtns"><a href="#/a/' + s.slug + '/pre">'+ic('book')+' 出發前</a>' +
+      '<a class="go" href="#/a/' + s.slug + '/onsite">'+ic('compass')+' 現場走</a></div></div></div>';
   }
   function viewList() {
     stopTTS();
@@ -431,14 +456,14 @@
     }
     var chips = [['all', '全部']].concat(D.regions.map(function (r) { return [r.id, r.name]; }))
       .map(function (c) { return '<button class="chipbtn' + (c[0] === 'all' ? ' on' : '') + '" data-f="' + c[0] + '">' + c[1] + '</button>'; }).join('');
-    app.innerHTML = '<div class="bar"><span class="ib" style="visibility:hidden">⚙︎</span>' +
+    app.innerHTML = '<div class="bar"><span class="ib" style="visibility:hidden">'+ic('gear')+'</span>' +
       '<span class="t">吳哥窟景點導覽 <small id="offbadge" class="note"></small></span>' +
-      '<a class="ib" href="#/" aria-label="回地圖">🗺</a><button class="ib" id="gear" aria-label="設定">⚙︎</button></div>' +
+      '<a class="ib" href="#/" aria-label="回地圖">'+ic('map')+'</a><button class="ib" id="gear" aria-label="設定">'+ic('gear')+'</button></div>' +
       '<div class="panel home-list">' +
       '<p class="howto"><b>出發前</b>先看故事和必看清單，<b>到了現場</b>照看點順序走，每點先找一個細節，再聽一小段故事。</p>' +
       lastHtml +
       '<input id="q" class="search" type="search" placeholder="搜尋景點，例如：女王宮、樹根、微笑" aria-label="搜尋景點">' +
-      '<button class="btn randstory" id="rand">🎲 隨機一個故事（不知道先看哪座時）</button>' +
+      '<button class="btn randstory" id="rand">'+ic('shuffle')+' 隨機一個故事（不知道先看哪座時）</button>' +
       '<div class="chips">' + chips + '</div>' +
       '<h2 class="sec">第一次來，先看這幾座</h2><div id="classic">' +
       CLASSIC.map(function (sl) { return siteCard(BY[sl]); }).join('') + '</div>' +
@@ -491,7 +516,7 @@
       var on = s.region === rid && (effCat === 'all' || (s.time && s.time.cat === effCat)), n = R.slugs.indexOf(s.slug) + 1;
       var g = '<g class="mk' + (on ? '' : ' dim') + '" data-slug="' + s.slug + '" data-x="' + s.x + '" data-y="' + s.y + '"><circle r="12"/>' +
         (on ? '<text class="n">' + n + '</text>' + label(s) +
-          (s.gems && s.gems.gems ? '<g class="gembadge"><circle cx="10" cy="-10" r="7"/><text x="10" y="-6.5">🔍</text></g>' : '') : '') + '</g>';
+          (s.gems && s.gems.gems ? '<g class="gembadge"><circle cx="10" cy="-10" r="7"/><g transform="translate(6.2,-13.8) scale(0.32)" fill="none" stroke="#7a4a12" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></g></g>' : '') : '') + '</g>';
       if (on) acts += g; else dims += g;
     });
     // dimmed first so active markers draw on top
@@ -503,19 +528,19 @@
         '<span class="tx"><b><span class="num">' + (i + 1) + '</span> ' + esc(s.name) +
         (s.status ? '<em class="closed">目前關閉</em>' : '') + '</b><small>' + esc(briefOne(s)) + '</small>' +
         '<span class="metarow">' + timeBadge(s) + '<i>' + s.spots.length + ' 個看點' + (s.stay ? '・停留 ' + esc(s.stay) : '') +
-        (s.gems && s.gems.gems ? '・🔍' + s.gems.gems.length : '') + '</i></span></span></a>' +
-        '<div class="modebtns"><a href="#/a/' + sl + '/pre">📖 出發前</a><a class="go" href="#/a/' + sl + '/onsite">🚶 現場走</a></div></div>';
+        (s.gems && s.gems.gems ? '・隱藏 ' + s.gems.gems.length : '') + '</i></span></span></a>' +
+        '<div class="modebtns"><a href="#/a/' + sl + '/pre">'+ic('book')+' 出發前</a><a class="go" href="#/a/' + sl + '/onsite">'+ic('compass')+' 現場走</a></div></div>';
     }).join('');
     var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
     var standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
     var hint = (isIOS && !standalone && !localStorage.getItem('installHintOff')) ?
-      '<div class="installhint"><span>📱 離線使用：按 Safari 分享鈕 › <b>加入主畫面</b>，再從主畫面打開下載離線資料。</span><button id="hint-x" aria-label="關閉提示">知道了</button></div>' : '';
-    app.innerHTML = '<div class="home"><div class="bar"><span class="ib" style="visibility:hidden">⚙︎</span><span class="t">吳哥窟景點導覽 <small id="offbadge" class="note"></small></span><a class="ib" href="#/list" aria-label="景點清單">☰</a><button class="ib" id="gear" aria-label="設定">⚙︎</button></div>' +
+      '<div class="installhint"><span>'+ic('download')+' 離線使用：按 Safari 分享鈕 › <b>加入主畫面</b>，再從主畫面打開下載離線資料。</span><button id="hint-x" aria-label="關閉提示">知道了</button></div>' : '';
+    app.innerHTML = '<div class="home"><div class="bar"><span class="ib" style="visibility:hidden">'+ic('gear')+'</span><span class="t">吳哥窟景點導覽 <small id="offbadge" class="note"></small></span><a class="ib" href="#/list" aria-label="景點清單">'+ic('list')+'</a><button class="ib" id="gear" aria-label="設定">'+ic('gear')+'</button></div>' +
       hint + '<div class="tabs">' + tabs + '</div>' +
-      '<div class="chips timechips">' + [['now', '⏰ 現在適合'], ['all', '全部時段'], ['sunrise', '🌅 日出'], ['morning', '☀️ 上午'], ['midday', '🌞 中午'], ['afternoon', '🌤️ 下午'], ['sunset', '🌇 日落'], ['daytrip', '🚗 一日遠程']]
+      '<div class="chips timechips">' + [['now', ic('clock') + ' 現在適合'], ['all', '全部時段'], ['sunrise', ic('sunrise') + ' 日出'], ['morning', ic('sun') + ' 上午'], ['midday', ic('sun') + ' 中午'], ['afternoon', ic('sun') + ' 下午'], ['sunset', ic('sunset') + ' 日落'], ['daytrip', ic('car') + ' 一日遠程']]
         .map(function (c) { return '<button class="chipbtn' + (c[0] === tcat ? ' on' : '') + '" data-tc="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
       (effCat !== 'all' && !shown.length ? '<p class="note" style="padding:0 .8rem">這個區域沒有標示該時段的景點，已顯示全部。</p>' : '') +
-      (R.slugs.some(function (sl) { return BY[sl].gems && BY[sl].gems.gems; }) ? '<p class="note gemlegend">🔍 = 這座景點有隱藏看點，點進去在「現場走」清單最後邊走邊找</p>' : '') +
+      (R.slugs.some(function (sl) { return BY[sl].gems && BY[sl].gems.gems; }) ? '<p class="note gemlegend">地圖標記右上角的放大鏡 = 這座景點有隱藏看點，點進去在「現場走」清單最後邊走邊找</p>' : '') +
       '<div class="mapwrap" id="mapw"><svg id="map" preserveAspectRatio="xMidYMid meet">' + BM + refs +
       '<g class="dims">' + dims + '</g><g class="acts">' + acts + '</g>' +
       '</svg><div class="mapbtn"><button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button><button id="zfit" aria-label="全區">⤢</button></div>' +
@@ -600,7 +625,7 @@
       (im ? '<img src="' + im.th + '" alt="" loading="lazy">' : '<span class="ph">' + (i + 1) + '</span>') +
       '<span class="spb"><b><span class="num">' + (i + 1) + '</span> ' + esc(sp.h) +
       (isMust(s, i + 1) ? '<em class="must">必看</em>' : '') + (done ? '<em class="donemark">✓ 已走</em>' : '') + '</b>' +
-      (sp.where ? '<small class="wh">📍 ' + esc(sp.where) + '</small>' : '') +
+      (sp.where ? '<small class="wh">'+ic('pin')+' ' + esc(sp.where) + '</small>' : '') +
       (sp.find ? '<small>先找：' + esc(sp.find) + '</small>' : '') + '</span></a>';
   }
   function viewSite(slug, tab) {
@@ -609,16 +634,16 @@
     tab = { spots: 'onsite', story: 'pre', photos: 'pre' }[tab] || tab || 'pre';
     if (['pre', 'onsite', 'info'].indexOf(tab) < 0) tab = 'pre';
     var R = D.regions.filter(function (r) { return r.id === s.region; })[0];
-    var tabs = [['pre', '📖 出發前'], ['onsite', '🚶 現場走 ' + s.spots.length], ['info', '實用']];
+    var tabs = [['pre', ''+ic('book')+' 出發前'], ['onsite', ''+ic('compass')+' 現場走 ' + s.spots.length], ['info', '實用']];
     app.innerHTML = '<div class="bar"><a class="ib" href="#/map/' + s.region + '/' + slug + '" aria-label="回地圖">‹ 地圖</a><span class="t">' + esc(shortName(s.name)) + '</span>' +
-      '<a class="ib" href="#/list" aria-label="景點清單">☰</a>' +
-      '<button class="ib" id="gear" aria-label="設定">⚙︎</button></div>' +
+      '<a class="ib" href="#/list" aria-label="景點清單">'+ic('list')+'</a>' +
+      '<button class="ib" id="gear" aria-label="設定">'+ic('gear')+'</button></div>' +
       '<div class="hero" style="background-image:url(\'' + (s.hero ? s.hero.src : '') + '\')"><div class="ht"><h1>' + esc(s.name) + '</h1>' +
       (s.sub ? '<p>' + esc(s.sub) + '</p>' : '') + '<span class="chip">' + esc(R.name) + '</span>' +
       (s.stay ? '<span class="chip">約 ' + esc(s.stay) + '</span>' : '') +
       '<span class="chip">' + s.spots.length + ' 個看點</span>' +
-      (s.time ? '<span class="chip timechip">' + (TIMEICON[s.time.cat] || '') + ' ' + esc(s.time.label) + '</span>' : '') +
-      (s.gems && s.gems.rating ? '<span class="chip">⭐ Mr.Angkor 推薦 ' + s.gems.rating + '</span>' : '') + '</div>' +
+      (s.time ? '<span class="chip timechip">' + ic(TIMEICON[s.time.cat] || 'clock') + esc(s.time.label) + '</span>' : '') +
+      (s.gems && s.gems.rating ? '<span class="chip">'+ic('star')+' Mr.Angkor 推薦 ' + s.gems.rating + '</span>' : '') + '</div>' +
       (s.hero && credit(s.hero.src) ? '<button class="cr" data-cr="' + s.hero.src + '" aria-label="照片來源">ⓘ</button>' : '') + '</div>' +
       '<div class="stabs">' + tabs.map(function (t) { return '<button class="stab' + (t[0] === tab ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="panel" id="panel"></div>';
@@ -632,15 +657,15 @@
     stopTTS();
     var p = $('#panel'), h = '', B = s.brief || {};
     if (tab === 'pre') {
-      if (s.status) h += '<div class="card statuswarn">⚠ ' + esc(s.status) + '</div>';
+      if (s.status) h += '<div class="card statuswarn">'+ic('alert')+' ' + esc(s.status) + '</div>';
       if (s.time) h += '<div class="card timecard"><b>' + (TIMEICON[s.time.cat] || '') + ' 建議時段：' + esc(s.time.label) + '</b><p>' + esc(s.time.why) + '</p></div>';
       h += '<div class="card brief" id="brief"><h3>30 秒看懂</h3><p>' + esc(briefOne(s)) + '</p>';
       if (B.why && B.why.length) h += '<ul>' + B.why.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>';
       if (B.route) h += '<p><b>怎麼走：</b>' + esc(B.route) + '</p>';
       if (B.skip) h += '<p><b>累了刪：</b>' + esc(B.skip) + '</p>';
-      h += '<button class="rd" data-read="brief" data-label="' + esc(shortName(s.name)) + '簡介">🔊 朗讀簡介</button></div>';
+      h += '<button class="rd" data-read="brief" data-label="' + esc(shortName(s.name)) + '簡介">'+ic('volume')+' 朗讀簡介</button></div>';
       if ((s.must || []).length) {
-        if (s.gems && s.gems.gems) h += '<a class="card gemlink" href="#/a/' + s.slug + '/onsite">🔍 這座有 ' + s.gems.gems.length + ' 個隱藏看點，在「現場走」清單最後，邊走邊找 ›</a>';
+        if (s.gems && s.gems.gems) h += '<a class="card gemlink" href="#/a/' + s.slug + '/onsite">'+ic('search')+' 這座有 ' + s.gems.gems.length + ' 個隱藏看點，在「現場走」清單最後，邊走邊找 ›</a>';
       h += '<h2 class="sec">必看清單</h2>' + s.must.map(function (n) { return spotRow(s, s.spots[n - 1], n - 1); }).join('');
       }
       var sp2 = storySplit(s);
@@ -648,13 +673,13 @@
       if (sp2.main.length) h += '<h2 class="sec">背景故事</h2>';
       h += sp2.main.map(function (st, i) {
         return '<details class="acc"' + (i === 0 ? ' open' : '') + '><summary><b>' + esc(storyTitle(st.h)) + '</b><small>' + esc(st.pv) + '</small></summary><div class="in" id="st' + i + '">' +
-          '<button class="rd" data-read="st' + i + '" data-label="' + esc(storyTitle(st.h)) + '">🔊 朗讀這段</button>' + cleanHtml(st.html) + '</div></details>';
+          '<button class="rd" data-read="st' + i + '" data-label="' + esc(storyTitle(st.h)) + '">'+ic('volume')+' 朗讀這段</button>' + cleanHtml(st.html) + '</div></details>';
       }).join('');
       if (sp2.more.length) {
         h += '<details class="acc more"><summary><b>想多知道（考證與延伸）</b><small>' + sp2.more.length + ' 段，現場不用讀</small></summary><div class="in">' +
           sp2.more.map(function (st, i) {
             return '<details class="acc"><summary><b>' + esc(storyTitle(st.h)) + '</b><small>' + esc(st.pv) + '</small></summary><div class="in" id="stm' + i + '">' +
-              '<button class="rd" data-read="stm' + i + '" data-label="' + esc(storyTitle(st.h)) + '">🔊 朗讀這段</button>' + cleanHtml(st.html) + '</div></details>';
+              '<button class="rd" data-read="stm' + i + '" data-label="' + esc(storyTitle(st.h)) + '">'+ic('volume')+' 朗讀這段</button>' + cleanHtml(st.html) + '</div></details>';
           }).join('') + '</div></details>';
       }
       if (s.photos.length) {
@@ -678,7 +703,7 @@
         return (!mustOnly || isMust(s, i + 1)) ? spotRow(s, sp, i) : '';
       }).join('');
       if (s.gems && s.gems.gems) {
-        h += '<h2 class="sec">🔍 隱藏看點（邊走邊找）</h2>' + s.gems.gems.map(function (g, i) {
+        h += '<h2 class="sec">'+ic('search')+' 隱藏看點（邊走邊找）</h2>' + s.gems.gems.map(function (g, i) {
           var done = localStorage.getItem('gem:' + s.slug + ':' + i) === '1';
           return '<button class="gemrow' + (done ? ' done' : '') + '" data-gem="' + i + '">' +
             '<span class="gembox">' + (done ? '✓' : '') + '</span><span>' + esc(g) + '</span></button>';
@@ -691,7 +716,7 @@
         }).sort(function (a, b) { return a.km - b.km; }).slice(0, 3);
         h += '<h2 class="sec">附近可以接著去</h2>' + near.map(function (n) {
           return '<a class="spl" href="#/a/' + n.x.slug + '/pre">' +
-            (n.x.hero ? '<img src="' + n.x.hero.th + '" alt="" loading="lazy">' : '<span class="ph">🏛</span>') +
+            (n.x.hero ? '<img src="' + n.x.hero.th + '" alt="" loading="lazy">' : '<span class="ph">' + ic('landmark') + '</span>') +
             '<span class="spb"><b>' + esc(n.x.name) + (n.x.status ? '<em class="closed">目前關閉</em>' : '') + '</b>' +
             '<small>直線約 ' + (n.km < 1 ? Math.round(n.km * 1000) + ' 公尺' : n.km.toFixed(1) + ' 公里') + '・' + esc(briefOne(n.x)) + '</small></span></a>';
         }).join('');
@@ -713,7 +738,7 @@
         '<li>8:30–12:00 全園最擠，8:00 前或 15:00 後各寺明顯較空；11:30–14:30 避開無遮蔭石寺。</li>' +
         '<li>開放時間與封閉範圍以現場公告為準。</li></ul></div>';
       if (P['規範']) h += '<details class="acc"><summary><b>參觀規範</b><small>服裝、行為與限制</small></summary><div class="in">' + cleanHtml(P['規範']) + '</div></details>';
-      if (s.lat) h += '<a class="btn" target="_blank" rel="noopener" href="https://maps.apple.com/?ll=' + s.lat + ',' + s.lon + '&q=' + encodeURIComponent(shortName(s.name)) + '">📍 用 Apple 地圖導航到這裡</a>';
+      if (s.lat) h += '<a class="btn" target="_blank" rel="noopener" href="https://maps.apple.com/?ll=' + s.lat + ',' + s.lon + '&q=' + encodeURIComponent(shortName(s.name)) + '">'+ic('pin')+' 用 Apple 地圖導航到這裡</a>';
     }
     p.innerHTML = h;
     $$('[data-gem]', p).forEach(function (b) {
@@ -748,25 +773,25 @@
       var loc = '';
       if (sp.loc && sp.loc.id != null && s.views && s.views[sp.loc.v]) {
         var v = s.views[sp.loc.v];
-        loc = '<details class="acc locacc"><summary><b>📍 在平面圖的哪裡</b><small>' + esc(sp.loc.label) + '</small></summary><div class="in">' +
+        loc = '<details class="acc locacc"><summary><b>'+ic('pin')+' 在平面圖的哪裡</b><small>' + esc(sp.loc.label) + '</small></summary><div class="in">' +
           '<div class="loc"><div class="locmap" data-i="' + i + '" data-src="' + v.src + '" data-w="' + v.w + '" data-h="' + v.h + '"' +
           ' data-x="' + sp.loc.x + '" data-y="' + sp.loc.y + '"><i class="ring"></i><span class="zm">⤢ 看全圖</span></div></div></div></details>';
       }
       var nxt = s.spots[i + 1];
       return '<section class="sl">' + pics + '<div class="bd"><h2><span class="num">' + (i + 1) + '</span><span>' + esc(sp.h) +
         (isMust(s, i + 1) ? '<em class="must">必看</em>' : '') + '</span></h2>' +
-        (sp.where ? '<p class="where">📍 ' + esc(sp.where) + '</p>' : '') +
+        (sp.where ? '<p class="where">'+ic('pin')+' ' + esc(sp.where) + '</p>' : '') +
         '<div id="sp' + i + '">' +
         (sp.find ? '<div class="findbox"><b>先找這個</b><p>' + esc(sp.find) + '</p></div>' : '') +
         '<p class="short">' + esc(sp.short || '') + '</p></div>' +
-        '<button class="rd big" data-read="sp' + i + '" data-label="' + esc(sp.h) + '">🔊 朗讀這個看點</button>' +
+        '<button class="rd big" data-read="sp' + i + '" data-label="' + esc(sp.h) + '">'+ic('volume')+' 朗讀這個看點</button>' +
         loc +
         (nxt ? '<p class="nextline">下一個：<b>' + esc(nxt.h) + '</b>' + (nxt.where ? '（' + esc(nxt.where) + '）' : '') + '</p>'
              : '<p class="nextline">這是最後一個看點。回到<a href="#/a/' + slug + '/pre">出發前</a>可以補背景故事。</p>') +
         '</div></section>';
     }).join('');
     app.innerHTML = '<div class="spv"><div class="bar"><a class="ib" href="#/a/' + slug + '/onsite" aria-label="回看點清單">✕ 清單</a><span class="t" id="spt"></span>' +
-      '<a class="ib" href="#/a/' + slug + '/pre" aria-label="出發前背景">📖</a></div>' +
+      '<a class="ib" href="#/a/' + slug + '/pre" aria-label="出發前背景">'+ic('book')+'</a></div>' +
       '<div class="car" id="car">' + slides + '</div>' +
       '<div class="spotnav"><button id="sprev">‹ 上一個</button>' +
       '<button id="sdone" class="donebtn"></button>' +
@@ -840,7 +865,7 @@
   function capt(a) { return String(a || '').replace(/^(照片|圖)\s*\d+\s*[：:]\s*/, ''); }
   function credit(src) {
     var c = D.credits && D.credits[src]; if (!c) return '';
-    return '📷 ' + esc(c[0]) + (c[1] ? '・' + esc(c[1]) : '') + (c[2] ? '・<a class="ext" target="_blank" rel="noopener" href="' + esc(c[2]) + '">原始頁面</a>' : '');
+    return ''+ic('camera')+' ' + esc(c[0]) + (c[1] ? '・' + esc(c[1]) : '') + (c[2] ? '・<a class="ext" target="_blank" rel="noopener" href="' + esc(c[2]) + '">原始頁面</a>' : '');
   }
   function bindCredits(root) {
     $$('[data-cr]', root).forEach(function (b) {
