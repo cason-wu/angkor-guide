@@ -785,6 +785,12 @@
         (sp.find ? '<div class="findbox"><b>先找這個</b><p>' + esc(sp.find) + '</p></div>' : '') +
         '<p class="short">' + esc(sp.short || '') + '</p></div>' +
         '<button class="rd big" data-read="sp' + i + '" data-label="' + esc(sp.h) + '">'+ic('volume')+' 朗讀這個看點</button>' +
+        (sp.storyIdx || []).map(function (si) {
+          var st = (s.story || [])[si]; if (!st) return '';
+          return '<details class="acc"><summary><b>這個看點的故事：' + esc(storyTitle(st.h)) + '</b></summary><div class="in" id="sts' + si + '">' +
+            '<button class="rd" data-read="sts' + si + '" data-label="' + esc(storyTitle(st.h)) + '">' + ic('volume') + ' 朗讀這段</button>' +
+            cleanHtml(st.html) + '</div></details>';
+        }).join('') +
         loc +
         (nxt ? '<p class="nextline">下一個：<b>' + esc(nxt.h) + '</b>' + (nxt.where ? '（' + esc(nxt.where) + '）' : '') + '</p>'
              : '<p class="nextline">這是最後一個看點。回到<a href="#/a/' + slug + '/pre">出發前</a>可以補背景故事。</p>') +

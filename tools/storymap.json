@@ -1,0 +1,176 @@
+{
+ "angkor-wat": {
+  "0": null,
+  "1": 1,
+  "2": 3,
+  "3": 0,
+  "4": null
+ },
+ "angkor-thom": {
+  "0": 0,
+  "1": 2
+ },
+ "south-gate": {
+  "0": 0,
+  "1": 0
+ },
+ "bayon": {
+  "0": 0,
+  "1": 0,
+  "2": 1
+ },
+ "baphuon": {
+  "0": 0,
+  "1": 2,
+  "2": 0,
+  "3": null
+ },
+ "elephant-terrace": {
+  "0": 3,
+  "1": 3
+ },
+ "phimeanakas": {
+  "0": 0,
+  "1": 0,
+  "2": null
+ },
+ "leper-king-terrace": {
+  "0": 2,
+  "1": 2,
+  "2": 1
+ },
+ "victory-gate": {
+  "0": 1,
+  "1": 1,
+  "2": 2
+ },
+ "chau-say-tevoda": {
+  "0": 1,
+  "1": 2
+ },
+ "thommanon": {
+  "0": null
+ },
+ "ta-keo": {
+  "0": 2,
+  "1": 2
+ },
+ "ta-prohm": {
+  "0": 0,
+  "1": null,
+  "2": null,
+  "3": 1
+ },
+ "prasat-kravan": {
+  "0": 1,
+  "1": 2
+ },
+ "banteay-kdei": {
+  "0": 0,
+  "1": null,
+  "2": null
+ },
+ "srah-srang": {
+  "0": 0,
+  "1": 2
+ },
+ "pre-rup": {
+  "0": 2,
+  "1": 0,
+  "2": 0,
+  "3": 1
+ },
+ "east-mebon": {
+  "0": 0,
+  "1": 0
+ },
+ "ta-som": {
+  "0": 0
+ },
+ "neak-pean": {
+  "0": 2,
+  "1": 1
+ },
+ "krol-ko": {
+  "0": 1,
+  "1": 1
+ },
+ "prasat-prei": {
+  "0": 1
+ },
+ "banteay-prei": {
+  "0": 2
+ },
+ "preah-khan": {
+  "0": 0,
+  "1": null
+ },
+ "north-gate": {
+  "0": 0,
+  "1": 2
+ },
+ "phnom-bakheng": {
+  "0": 1,
+  "1": 1,
+  "2": 2
+ },
+ "banteay-srei": {
+  "0": 0,
+  "1": 1,
+  "2": 1,
+  "3": null
+ },
+ "banteay-samre": {
+  "0": 0,
+  "1": 1,
+  "2": 2,
+  "3": null
+ },
+ "kbal-spean": {
+  "0": 1,
+  "1": 2
+ },
+ "phnom-kulen": {
+  "0": 3,
+  "1": 3,
+  "2": 0,
+  "3": null
+ },
+ "beng-mealea": {
+  "0": 1,
+  "1": null,
+  "2": 3,
+  "3": null,
+  "4": null
+ },
+ "roluos": {
+  "0": null,
+  "1": null
+ },
+ "bakong": {
+  "0": 0,
+  "1": 3,
+  "2": null
+ },
+ "preah-ko": {
+  "0": 0,
+  "1": 3,
+  "2": null
+ },
+ "lolei": {
+  "0": 0,
+  "1": 2,
+  "2": null
+ },
+ "koh-ker": {
+  "0": 1,
+  "1": 2,
+  "2": null
+ },
+ "preah-vihear": {
+  "0": null,
+  "1": 1,
+  "2": 2,
+  "3": null
+ }
+}
