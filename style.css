@@ -267,3 +267,7 @@ a.ext::after{content:" ↗";font-size:.8em}
 .chipbtn .ic,.timebadge .ic{margin-right:.25em}
 .modebtns a .ic,.stabs button .ic{margin-right:.3em}
 .ph .ic{width:34px;height:34px;color:var(--mut)}
+.omap{position:relative}
+.omapgem{position:absolute;top:.45rem;right:.45rem;display:flex;align-items:center;gap:.15rem;background:#e8a33d;color:#4a2c05;font-weight:800;font-size:.85em;border:2px solid #fff;border-radius:99px;padding:.2rem .55rem;text-decoration:none;box-shadow:0 1px 5px #0005}
+.opin.cur{background:var(--acc);color:#fff;outline:3px solid #e8a33d}
+.opin.nxt{outline:3px dashed #e8a33d;outline-offset:1px}

@@ -589,7 +589,7 @@
 
   // ---------------------------------------------------------------- site
   function regionList(s) { return D.regions.filter(function (r) { return r.id === s.region; })[0].slugs; }
-  function overviewMap(s) {
+  function overviewMap(s, cur) {
     var groups = {};
     s.spots.forEach(function (sp, i) {
       if (sp.loc && sp.loc.id != null && s.views[sp.loc.v]) {
@@ -611,11 +611,17 @@
       var v = s.views[vi];
       var pins = Object.keys(groups).filter(function (k) { return groups[k].v === vi; }).map(function (k) {
         var g = groups[k];
-        return '<a class="opin" href="#/a/' + s.slug + '/s/' + g.n[0] + '" style="left:' + (g.x * 100) + '%;top:' + (g.y * 100) + '%" title="' + esc(g.label) + '">' + g.n.join('·') + '</a>';
+        var cls = 'opin' + (cur != null && g.n.indexOf(cur + 1) >= 0 ? ' cur' : '') +
+          (cur != null && g.n.indexOf(cur + 2) >= 0 ? ' nxt' : '');
+        return '<a class="' + cls + '" href="#/a/' + s.slug + '/s/' + g.n[0] + '" style="left:' + (g.x * 100) + '%;top:' + (g.y * 100) + '%" title="' + esc(g.label) + '">' + g.n.join('·') + '</a>';
       }).join('');
-      return '<div class="omap"><img src="' + v.src + '" alt="位置圖" data-ov="' + vi + '">' + pins + '</div>';
+      var gem = (vi === vlist[0] && s.gems && s.gems.gems) ?
+        '<a class="omapgem" href="#/a/' + s.slug + '/onsite" title="隱藏看點">' + ic('search') + s.gems.gems.length + '</a>' : '';
+      return '<div class="omap"><img src="' + v.src + '" alt="位置圖" data-ov="' + vi + '">' + pins + gem + '</div>';
     }).join('');
-    if (vlist.length) h += '<p class="note omnote">紅色數字＝看點編號，點數字直接打開。</p>';
+    if (vlist.length) h += '<p class="note omnote">數字＝看點編號，點數字直接打開' +
+      (cur != null ? '；實心＝你現在這點，虛線圈＝下一點' : '') +
+      (s.gems && s.gems.gems ? '；右上角放大鏡＝' + s.gems.gems.length + ' 個隱藏看點（清單在現場走最後）' : '') + '。</p>';
     return h;
   }
   function spotRow(s, sp, i) {
@@ -771,11 +777,10 @@
       var pics = sp.imgs.length ? '<div class="pics' + (sp.imgs.length > 1 ? ' many' : '') + '">' + sp.imgs.map(function (im, j) { return '<img src="' + im.src + '" alt="' + esc(im.alt) + '" data-i="' + i + '" data-j="' + j + '">'; }).join('') + '</div>' +
         '<div class="cap">' + esc(capt(sp.imgs[0].alt)) + (sp.imgs.length > 1 ? '（左右滑看 ' + sp.imgs.length + ' 張）' : '') + '</div>' : '';
       var loc = '';
-      if (sp.loc && sp.loc.id != null && s.views && s.views[sp.loc.v]) {
-        var v = s.views[sp.loc.v];
-        loc = '<details class="acc locacc"><summary><b>'+ic('pin')+' 在平面圖的哪裡</b><small>' + esc(sp.loc.label) + '</small></summary><div class="in">' +
-          '<div class="loc"><div class="locmap" data-i="' + i + '" data-src="' + v.src + '" data-w="' + v.w + '" data-h="' + v.h + '"' +
-          ' data-x="' + sp.loc.x + '" data-y="' + sp.loc.y + '"><i class="ring"></i><span class="zm">⤢ 看全圖</span></div></div></div></details>';
+      if (s.views && s.views.length) {
+        loc = '<details class="acc locacc"><summary><b>' + ic('map') + ' 地圖：你在哪、下一點在哪</b><small>' +
+          esc(sp.where || sp.loc && sp.loc.label || '') + '</small></summary><div class="in">' +
+          overviewMap(s, i) + '</div></details>';
       }
       var nxt = s.spots[i + 1];
       return '<section class="sl">' + pics + '<div class="bd"><h2><span class="num">' + (i + 1) + '</span><span>' + esc(sp.h) +
