@@ -57,6 +57,8 @@ def main():
     curation = json.loads((ROOT / "tools/curation.json").read_text(encoding="utf-8"))
     times = json.loads((ROOT / "tools/times.json").read_text(encoding="utf-8"))
     gems = json.loads((ROOT / "tools/gems.json").read_text(encoding="utf-8"))
+    _gm = ROOT / "tools/gemmap.json"
+    gemmap = json.loads(_gm.read_text(encoding="utf-8")) if _gm.exists() else {}
     _sm = ROOT / "tools/storymap.json"
     storymap = json.loads(_sm.read_text(encoding="utf-8")) if _sm.exists() else {}
     _si = ROOT / "tools/spotimgs.json"
@@ -124,6 +126,12 @@ def main():
         for k, v in sm.items():
             if v is not None and 0 <= v < len(site["spots"]):
                 site["spots"][v].setdefault("storyIdx", []).append(int(k))
+        gm = gemmap.get(site["slug"]) or {}
+        for spot in site["spots"]:
+            spot.pop("gemIdx", None)
+        for k, v in gm.items():
+            if v is not None and 0 <= v < len(site["spots"]):
+                site["spots"][v].setdefault("gemIdx", []).append(int(k))
         pool = spotimgs.get(site["slug"]) or []
         k = 0
         for spot in site["spots"]:

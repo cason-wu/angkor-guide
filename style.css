@@ -271,3 +271,6 @@ a.ext::after{content:" ↗";font-size:.8em}
 .omapgem{position:absolute;top:.45rem;right:.45rem;display:flex;align-items:center;gap:.15rem;background:#e8a33d;color:#4a2c05;font-weight:800;font-size:.85em;border:2px solid #fff;border-radius:99px;padding:.2rem .55rem;text-decoration:none;box-shadow:0 1px 5px #0005}
 .opin.cur{background:var(--acc);color:#fff;outline:3px solid #e8a33d}
 .opin.nxt{outline:3px dashed #e8a33d;outline-offset:1px}
+.pingem{position:absolute;top:-9px;right:-11px;background:#e8a33d;color:#4a2c05;border:2px solid #fff;border-radius:50%;width:19px;height:19px;display:flex;align-items:center;justify-content:center}
+.pingem .ic{width:11px;height:11px}
+.gemnear{margin:1rem 0 .3rem;font-size:1em}

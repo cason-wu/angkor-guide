@@ -168,6 +168,15 @@
   $('#pl-voice').onclick = openVoiceSheet;
   window.addEventListener('pagehide', function () { if (synth) synth.cancel(); });
   document.addEventListener('click', function (e) {
+    var gb = e.target.closest('[data-gem]');
+    if (gb && location.hash.indexOf('/s/') > 0) {
+      var slug2 = location.hash.split('/')[2];
+      var k2 = 'gem:' + slug2 + ':' + gb.dataset.gem;
+      if (localStorage.getItem(k2) === '1') localStorage.removeItem(k2); else localStorage.setItem(k2, '1');
+      gb.classList.toggle('done');
+      gb.querySelector('.gembox').textContent = gb.classList.contains('done') ? '✓' : '';
+      return;
+    }
     var b = e.target.closest('[data-read]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
     var tgt = document.getElementById(b.dataset.read); if (tgt) readEl(tgt, b.dataset.label || '');
@@ -613,7 +622,9 @@
         var g = groups[k];
         var cls = 'opin' + (cur != null && g.n.indexOf(cur + 1) >= 0 ? ' cur' : '') +
           (cur != null && g.n.indexOf(cur + 2) >= 0 ? ' nxt' : '');
-        return '<a class="' + cls + '" href="#/a/' + s.slug + '/s/' + g.n[0] + '" style="left:' + (g.x * 100) + '%;top:' + (g.y * 100) + '%" title="' + esc(g.label) + '">' + g.n.join('·') + '</a>';
+        var hasGem = g.n.some(function (n) { return (s.spots[n - 1].gemIdx || []).length; });
+        return '<a class="' + cls + '" href="#/a/' + s.slug + '/s/' + g.n[0] + '" style="left:' + (g.x * 100) + '%;top:' + (g.y * 100) + '%" title="' + esc(g.label) + '">' + g.n.join('·') +
+          (hasGem ? '<span class="pingem">' + ic('search') + '</span>' : '') + '</a>';
       }).join('');
       var gem = (vi === vlist[0] && s.gems && s.gems.gems) ?
         '<a class="omapgem" href="#/a/' + s.slug + '/onsite" title="隱藏看點">' + ic('search') + s.gems.gems.length + '</a>' : '';
@@ -796,6 +807,12 @@
             '<button class="rd" data-read="sts' + si + '" data-label="' + esc(storyTitle(st.h)) + '">' + ic('volume') + ' 朗讀這段</button>' +
             cleanHtml(st.html) + '</div></details>';
         }).join('') +
+        ((sp.gemIdx || []).length && s.gems ? '<h3 class="gemnear">' + ic('search') + ' 這附近的隱藏看點</h3>' +
+          sp.gemIdx.map(function (gi) {
+            var done = localStorage.getItem('gem:' + slug + ':' + gi) === '1';
+            return '<button class="gemrow' + (done ? ' done' : '') + '" data-gem="' + gi + '">' +
+              '<span class="gembox">' + (done ? '✓' : '') + '</span><span>' + esc(s.gems.gems[gi]) + '</span></button>';
+          }).join('') : '') +
         loc +
         (nxt ? '<p class="nextline">下一個：<b>' + esc(nxt.h) + '</b>' + (nxt.where ? '（' + esc(nxt.where) + '）' : '') + '</p>'
              : '<p class="nextline">這是最後一個看點。回到<a href="#/a/' + slug + '/pre">出發前</a>可以補背景故事。</p>') +
