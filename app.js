@@ -943,6 +943,9 @@
 
   // ---------------------------------------------------------------- router
   function route() {
+    // close the settings sheet and any open photo viewer when the page changes
+    var sh = document.getElementById('sheet'); if (sh) sh.hidden = true;
+    [].slice.call(document.querySelectorAll('.lb')).forEach(function (el) { el.remove(); });
     try { routeInner(); }
     catch (err) {
       // A bad saved setting must never lock the user out of the guide.
