@@ -412,9 +412,35 @@
       .replace(/<a [^>]*href="https?:[^"]*"[^>]*>(.*?)<\/a>/g, '$1');
   }
   var STORY_MORE = /真臘風土記|延伸閱讀|帶走|參觀時帶著|先知道這是什麼|修復|來源/;
+  // ---- keep each fact in one place: helpers to spot text already shown elsewhere
+  function bgs(t) {
+    t = String(t || '').replace(/<[^>]+>/g, '').replace(/[^\u4e00-\u9fffA-Za-z0-9]/g, '');
+    var o = {}; for (var i = 0; i < t.length - 1; i++) o[t.substr(i, 2)] = 1; return o;
+  }
+  function sentencesOf(t) { return String(t || '').replace(/<[^>]+>/g, ' ').replace(/([。！？；])/g, '$1\u0001').split('\u0001').filter(function (x) { return x.trim().length > 3; }); }
+  // true when most of `t` already appears in one of the texts in `list`
+  function covered(t, list, thr) {
+    var a = bgs(t), n = 0, x; for (x in a) n++;
+    if (n < 4) return false;
+    return list.some(function (u) { var b = bgs(u), k = 0; for (x in a) if (b[x]) k++; return k / n >= (thr || 0.6); });
+  }
+  function spotTexts(sp) { return [sp.find || ''].concat(sentencesOf(sp.short)); }
+  function storyOwner(s) { // story index -> spot number that tells it on site
+    var o = {}; s.spots.forEach(function (sp, i) { (sp.storyIdx || []).forEach(function (si) { if (o[si] == null) o[si] = i + 1; }); }); return o;
+  }
+  function gemShown(s, gi) { // hide a hidden-viewpoint item when its spot already says the same thing
+    var g = s.gems && s.gems.gems && s.gems.gems[gi]; if (!g) return false;
+    var sp = s.spots.filter(function (x) { return (x.gemIdx || []).indexOf(gi) >= 0; })[0];
+    return !(sp && covered(g, spotTexts(sp)));
+  }
+  function spotTips(s, sp) { // StopAsia finds for this spot that the spot text and its gems don't already cover
+    var pool = spotTexts(sp).concat((sp.gemIdx || []).map(function (gi) { return s.gems && s.gems.gems ? s.gems.gems[gi] : ''; }));
+    return (sp.tips || []).filter(function (t) { return !covered(t, pool); });
+  }
   function storySplit(s) {
     var main = [], more = [];
-    (s.story || []).forEach(function (st) { (STORY_MORE.test(st.h) ? more : main).push(st); });
+    var own = storyOwner(s);
+    (s.story || []).forEach(function (st, i) { if (own[i] == null) (STORY_MORE.test(st.h) ? more : main).push(st); });
     return { main: main.slice(0, 2), more: main.slice(2).concat(more) };
   }
   function storyTitle(h) { return h.replace(/^(一|二|三|四|五|六)、/, '').replace(/^先把故事講完：/, '').replace(/^第二個故事：/, '').replace(/^第三個故事：/, ''); }
@@ -738,7 +764,7 @@
       (s.gems && s.gems.gems ? '；右上角放大鏡＝' + s.gems.gems.length + ' 個隱藏看點（清單在現場走最後）' : '') + '。</p>';
     return h;
   }
-  function spotRow(s, sp, i) {
+  function spotRow(s, sp, i, compact) {
     var im = sp.imgs && sp.imgs[0];
     var done = isDone(s.slug, i + 1);
     return '<a class="spl' + (done ? ' done' : '') + '" href="#/a/' + s.slug + '/s/' + (i + 1) + '">' +
@@ -746,7 +772,7 @@
       '<span class="spb"><b><span class="num">' + (i + 1) + '</span> ' + esc(sp.h) +
       (isMust(s, i + 1) ? '<em class="must">必看</em>' : '') + (done ? '<em class="donemark">✓ 已走</em>' : '') + '</b>' +
       (sp.where ? '<small class="wh">'+ic('pin')+' ' + esc(sp.where) + '</small>' : '') +
-      (sp.find ? '<small>先找：' + esc(sp.find) + '</small>' : '') + '</span></a>';
+      (sp.find && !compact ? '<small>先找：' + esc(sp.find) + '</small>' : '') + '</span></a>';
   }
   function viewSite(slug, tab) {
     stopTTS();
@@ -786,11 +812,17 @@
       h += '<button class="rd" data-read="brief" data-label="' + esc(shortName(s.name)) + '簡介">'+ic('volume')+' 朗讀簡介</button></div>';
       if ((s.must || []).length) {
         if (s.gems && s.gems.gems) h += '<a class="card gemlink" href="#/a/' + s.slug + '/onsite">'+ic('search')+' 這座有 ' + s.gems.gems.length + ' 個隱藏看點，在「現場走」清單最後，邊走邊找 ›</a>';
-      h += '<h2 class="sec">必看清單</h2>' + s.must.map(function (n) { return spotRow(s, s.spots[n - 1], n - 1); }).join('');
+      h += '<h2 class="sec">必看清單</h2>' + s.must.map(function (n) { return spotRow(s, s.spots[n - 1], n - 1, true); }).join('');
       }
       var sp2 = storySplit(s);
       if (s.lead && !(B.why && B.why.length)) h += '<div class="card" id="lead">' + cleanHtml(s.lead) + '</div>';
-      if (sp2.main.length) h += '<h2 class="sec">背景故事</h2>';
+      var own = storyOwner(s), ownedList = Object.keys(own).map(Number).sort(function (a, b) { return own[a] - own[b] || a - b; });
+      if (sp2.main.length || ownedList.length) h += '<h2 class="sec">背景故事</h2>';
+      h += ownedList.map(function (si) {
+        var st = s.story[si], n = own[si];
+        return '<a class="spl storylink" href="#/a/' + s.slug + '/s/' + n + '"><span class="ph">' + ic('book') + '</span><span class="spb"><b>' + esc(storyTitle(st.h)) + '</b>' +
+          '<small>在看點 ' + n + '「' + esc(s.spots[n - 1].h) + '」裡，可以先讀，到現場再聽</small></span></a>';
+      }).join('');
       h += sp2.main.map(function (st, i) {
         return '<details class="acc"' + (i === 0 ? ' open' : '') + '><summary><b>' + esc(storyTitle(st.h)) + '</b><small>' + esc(st.pv) + '</small></summary><div class="in" id="st' + i + '">' +
           '<button class="rd" data-read="st' + i + '" data-label="' + esc(storyTitle(st.h)) + '">'+ic('volume')+' 朗讀這段</button>' + cleanHtml(st.html) + '</div></details>';
@@ -824,6 +856,7 @@
       }).join('');
       if (s.gems && s.gems.gems) {
         h += '<h2 class="sec">'+ic('search')+' 隱藏看點（邊走邊找）</h2>' + s.gems.gems.map(function (g, i) {
+          if (!gemShown(s, i)) return '';
           var done = localStorage.getItem('gem:' + s.slug + ':' + i) === '1';
           return '<button class="gemrow' + (done ? ' done' : '') + '" data-gem="' + i + '">' +
             '<span class="gembox">' + (done ? '✓' : '') + '</span><span>' + esc(g) + '</span></button>';
@@ -844,12 +877,14 @@
       if (s.spotIntro) h += '<details class="acc"><summary><b>浮雕長廊方位對照</b><small>找不到某段浮雕時再打開</small></summary><div class="in">' + cleanHtml(s.spotIntro) + '</div></details>';
     } else {
       var P = s.prac || {};
-      if (B.route) h += '<div class="card pr"><b>怎麼走</b><p>' + esc(B.route) + '</p></div>';
-      if (B.skip) h += '<div class="card pr"><b>累了刪</b><p>' + esc(B.skip) + '</p></div>';
+      var said = [B.one || '', B.route || '', B.skip || ''].concat(B.why || [], s.time ? [s.time.why || ''] : [],
+        s.spots.reduce(function (a, sp) { return a.concat(spotTexts(sp), sp.tips || []); }, []),
+        (s.gems && s.gems.gems) || []);
       if (s.region === 'extra') h += '<div class="card pr"><b>照片出處</b><p>Wikimedia Commons，作者與授權在照片放大後點 ⓘ 查看。</p></div>';
       if (PRACTICAL[s.slug]) h += '<div class="card pr"><b>現場訣竅</b><ul>' + PRACTICAL[s.slug].map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>';
-      if (P['提醒']) h += '<div class="card pr"><b>提醒</b><p>' + P['提醒'] + '</p></div>';
-      var finds = (P['現場找'] || []).concat(s.spots.reduce(function (a, sp) { return a.concat(sp.tips || []); }, []));
+      var tipsLeft = sentencesOf(P['提醒']).filter(function (t) { return !covered(t, said); });
+      if (tipsLeft.length) h += '<div class="card pr"><b>提醒</b><p>' + tipsLeft.join('') + '</p></div>';
+      var finds = (P['現場找'] || []).filter(function (t) { return !covered(t, said); });
       if (finds.length) h += '<div class="card pr"><b>現場可以找</b><ul>' + finds.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>';
       h += '<div class="card pr"><b>通用提醒</b><ul>' +
         '<li>通票在各寺入口掃 QR code，票隨身帶，不要放車上。</li>' +
@@ -893,7 +928,7 @@
       var loc = '';
       if (s.views && s.views.length) {
         loc = '<details class="acc locacc"><summary><b>' + ic('map') + ' 地圖：你在哪、下一點在哪</b><small>' +
-          esc(sp.where || sp.loc && sp.loc.label || '') + '</small></summary><div class="in">' +
+          esc(sp.where ? '' : (sp.loc && sp.loc.label || '')) + '</small></summary><div class="in">' +
           overviewMap(s, i) + '</div></details>';
       }
       var nxt = s.spots[i + 1];
@@ -902,7 +937,8 @@
         (sp.where ? '<p class="where">'+ic('pin')+' ' + esc(sp.where) + '</p>' : '') +
         '<div id="sp' + i + '">' +
         (sp.find ? '<div class="findbox"><b>先找這個</b><p>' + esc(sp.find) + '</p></div>' : '') +
-        '<p class="short">' + esc(sp.short || '') + '</p></div>' +
+        '<p class="short">' + esc(sp.short || '') + '</p>' +
+        (spotTips(s, sp).length ? '<div class="tiplist"><b>現場還可以找</b><ul>' + spotTips(s, sp).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>' : '') + '</div>' +
         '<button class="rd big" data-read="sp' + i + '" data-label="' + esc(sp.h) + '">'+ic('volume')+' 朗讀這個看點</button>' +
         (sp.storyIdx || []).map(function (si) {
           var st = (s.story || [])[si]; if (!st) return '';
@@ -910,8 +946,8 @@
             '<button class="rd" data-read="sts' + si + '" data-label="' + esc(storyTitle(st.h)) + '">' + ic('volume') + ' 朗讀這段</button>' +
             cleanHtml(st.html) + '</div></details>';
         }).join('') +
-        ((sp.gemIdx || []).length && s.gems ? '<h3 class="gemnear">' + ic('search') + ' 這附近的隱藏看點</h3>' +
-          sp.gemIdx.map(function (gi) {
+        ((sp.gemIdx || []).filter(function (gi) { return gemShown(s, gi); }).length && s.gems ? '<h3 class="gemnear">' + ic('search') + ' 這附近的隱藏看點</h3>' +
+          sp.gemIdx.filter(function (gi) { return gemShown(s, gi); }).map(function (gi) {
             var done = localStorage.getItem('gem:' + slug + ':' + gi) === '1';
             return '<button class="gemrow' + (done ? ' done' : '') + '" data-gem="' + gi + '">' +
               '<span class="gembox">' + (done ? '✓' : '') + '</span><span>' + esc(s.gems.gems[gi]) + '</span></button>';
