@@ -196,22 +196,78 @@
     wakeOn();
     var my = tts.token; setTimeout(function () { next(my); }, 120);
   }
+  function stopSpeech() {
+    tts.token++; if (synth) synth.cancel(); tts.on = false; tts.idx = -1; tts.pending = null; mark(); wakeOff();
+  }
   function stopTTS() {
-    var was = tts.on || tts.resume;
-    tts.token++; if (synth) synth.cancel(); tts.on = false; tts.idx = -1; tts.pending = null; tts.resume = null; mark(); player.hidden = true;
-    wakeOff();
+    var was = tts.on || tts.resume || am.on;
+    stopSpeech(); stopAudio(); tts.resume = null; player.hidden = true;
     if (was) localStorage.removeItem('readpos'); // a reading that ended or was stopped leaves no resume point
+  }
+
+  // ---- recorded audio for viewpoints: a real <audio> keeps playing with the screen locked
+  var aud = document.createElement('audio'); aud.preload = 'none'; aud.setAttribute('playsinline', ''); aud.setAttribute('webkit-playsinline', '');
+  document.body.appendChild(aud);
+  var am = { on: false, src: '', label: '', site: '', lastSave: 0 };
+  var seek = $('#pl-seek'), plTime = $('#pl-time');
+  function mmss(x) { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + ('0' + x % 60).slice(-2); }
+  function audioMode(on) { player.classList.toggle('audio', on); $('#pl-voice').hidden = on; }
+  function saveAudioPos() {
+    if (!am.on) return;
+    try { localStorage.setItem('readpos', JSON.stringify({ hash: location.hash, audio: am.src, label: am.label, site: am.site, at: aud.currentTime || 0, t: Date.now() })); } catch (e) {}
+  }
+  function playAudio(src, label, site, at) {
+    stopSpeech(); tts.resume = null;
+    am.on = true; am.src = src; am.label = label; am.site = site || '';
+    if (aud.getAttribute('src') !== src) { aud.setAttribute('src', src); aud.load(); }
+    aud.playbackRate = rates[ri]; aud.defaultPlaybackRate = rates[ri];
+    if ('preservesPitch' in aud) aud.preservesPitch = true;
+    if (at) {
+      var go = function () { try { aud.currentTime = at; } catch (e) {} aud.removeEventListener('loadedmetadata', go); };
+      if (aud.readyState >= 1) go(); else aud.addEventListener('loadedmetadata', go);
+    }
+    var pr = aud.play(); if (pr && pr.catch) pr.catch(function () { plPause.textContent = '▶︎'; });
+    plLabel.innerHTML = ic('volume') + ' ' + esc(label); plPause.textContent = '❚❚'; player.hidden = false; audioMode(true);
+    if ('mediaSession' in navigator && window.MediaMetadata) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: label, artist: am.site, album: '吳哥導覽',
+        artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] });
+    }
+  }
+  function stopAudio() {
+    if (!am.on && aud.paused) return;
+    am.on = false; try { aud.pause(); } catch (e) {} audioMode(false);
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none';
+  }
+  aud.addEventListener('play', function () { plPause.textContent = '❚❚'; if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; });
+  aud.addEventListener('pause', function () { if (am.on) { plPause.textContent = '▶︎'; saveAudioPos(); } if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; });
+  aud.addEventListener('ended', function () { stopTTS(); });
+  aud.addEventListener('timeupdate', function () {
+    if (!am.on) return;
+    if (aud.duration) { seek.value = Math.round(aud.currentTime / aud.duration * 1000); plTime.textContent = mmss(aud.currentTime) + ' / ' + mmss(aud.duration); }
+    if (Date.now() - am.lastSave > 4000) { am.lastSave = Date.now(); saveAudioPos(); }
+  });
+  aud.addEventListener('error', function () { if (am.on) toast('錄音還沒下載到手機，連上網路再試一次'); });
+  seek.addEventListener('input', function () { if (aud.duration) aud.currentTime = seek.value / 1000 * aud.duration; });
+  if ('mediaSession' in navigator) {
+    var ms = navigator.mediaSession, set = function (a, f) { try { ms.setActionHandler(a, f); } catch (e) {} };
+    set('play', function () { if (am.src) { am.on = true; audioMode(true); player.hidden = false; aud.play(); } });
+    set('pause', function () { aud.pause(); });
+    set('seekbackward', function (d) { aud.currentTime = Math.max(0, aud.currentTime - (d && d.seekOffset || 10)); });
+    set('seekforward', function (d) { aud.currentTime = Math.min(aud.duration || 0, aud.currentTime + (d && d.seekOffset || 10)); });
+    set('seekto', function (d) { if (d && d.seekTime != null) aud.currentTime = d.seekTime; });
   }
   // after iOS reloads the app: offer to continue the reading where it stopped
   function offerResume() {
     var rp = null; try { rp = JSON.parse(localStorage.getItem('readpos') || 'null'); } catch (e) {}
-    if (!rp || !rp.id || rp.hash !== location.hash || Date.now() - rp.t > 12 * 3600e3) return;
-    var el = document.getElementById(rp.id); if (!el) return;
+    if (!rp || !(rp.id || rp.audio) || rp.hash !== location.hash || Date.now() - rp.t > 12 * 3600e3) return;
+    if (rp.id && !document.getElementById(rp.id)) return;
     tts.resume = rp;
     plLabel.innerHTML = ic('volume') + ' 繼續朗讀：' + esc(rp.label || '');
     plPause.textContent = '▶︎'; player.hidden = false;
   }
   plPause.onclick = function () {
+    if (am.on) { if (aud.paused) aud.play(); else aud.pause(); return; }
+    if (!tts.on && tts.resume && tts.resume.audio) { var ra = tts.resume; playAudio(ra.audio, ra.label || '', ra.site || '', ra.at || 0); return; }
     if (!tts.on && tts.resume) {
       var rp = tts.resume, el = document.getElementById(rp.id);
       if (!el) { stopTTS(); return; }
@@ -229,10 +285,11 @@
   $('#pl-stop').onclick = stopTTS;
   plRate.onclick = function () {
     ri = (ri + 1) % 3; localStorage.setItem('ri', ri); plRate.textContent = rateTxt();
+    if (am.on) { aud.playbackRate = rates[ri]; aud.defaultPlaybackRate = rates[ri]; return; }
     restartReading();
   };
   $('#pl-voice').onclick = openVoiceSheet;
-  window.addEventListener('pagehide', function () { if (tts.on) saveReadPos(); saveState(); if (synth) synth.cancel(); });
+  window.addEventListener('pagehide', function () { if (tts.on) saveReadPos(); saveAudioPos(); saveState(); if (synth) synth.cancel(); });
   document.addEventListener('click', function (e) {
     var gb = e.target.closest('[data-gem]');
     if (gb && location.hash.indexOf('/s/') > 0) {
@@ -245,6 +302,7 @@
     }
     var b = e.target.closest('[data-read]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
+    if (b.dataset.audio) { playAudio(b.dataset.audio, b.dataset.label || '', b.dataset.site || ''); return; }
     var tgt = document.getElementById(b.dataset.read); if (tgt) readEl(tgt, b.dataset.label || '');
   });
 
@@ -940,7 +998,8 @@
         (sp.find ? '<div class="findbox"><b>先找這個</b><p>' + esc(sp.find) + '</p></div>' : '') +
         '<p class="short">' + esc(sp.short || '') + '</p>' +
         (spotTips(s, sp).length ? '<div class="tiplist"><b>現場還可以找</b><ul>' + spotTips(s, sp).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>' : '') + '</div>' +
-        '<button class="rd big" data-read="sp' + i + '" data-label="' + esc(sp.h) + '">'+ic('volume')+' 朗讀這個看點</button>' +
+        (sp.audio ? '<button class="rd big" data-read="sp' + i + '" data-audio="' + sp.audio.src + '" data-site="' + esc(shortName(s.name)) + '" data-label="' + esc(sp.h) + '">' + ic('volume') + ' 聽這個看點（錄音 ' + mmss(sp.audio.dur) + '，鎖螢幕也能聽）</button>'
+          : '<button class="rd big" data-read="sp' + i + '" data-label="' + esc(sp.h) + '">'+ic('volume')+' 朗讀這個看點</button>') +
         (sp.storyIdx || []).map(function (si) {
           var st = (s.story || [])[si]; if (!st) return '';
           return '<details class="acc"><summary><b>這個看點的故事：' + esc(storyTitle(st.h)) + '</b></summary><div class="in" id="sts' + si + '">' +

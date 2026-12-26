@@ -175,6 +175,20 @@ def main():
     if _ec.exists():
         data.setdefault("credits", {}).update(json.loads(_ec.read_text(encoding="utf-8")))
 
+    # Recorded audio per viewpoint (tools/audio.json, made by tools/make_audio.py).
+    # A recording is attached only while its viewpoint text is unchanged, so an
+    # edited text falls back to read-aloud instead of playing stale audio.
+    _au = ROOT / "tools/audio.json"
+    audio = json.loads(_au.read_text(encoding="utf-8")) if _au.exists() else {}
+    for site in data["sites"]:
+        for i, sp in enumerate(site["spots"]):
+            a = audio.get(f'{site["slug"]}/{i + 1}')
+            txt = (sp.get("find") or "") + "|" + (sp.get("short") or "")
+            if a and a.get("text") == hashlib.sha256(txt.encode("utf-8")).hexdigest()[:12]:
+                sp["audio"] = {"src": a["src"], "dur": a["dur"]}
+            else:
+                sp.pop("audio", None)
+
     (ROOT / "data.json").write_text(
         json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n",
         encoding="utf-8")
@@ -191,7 +205,7 @@ def main():
     def collect(obj):
         if isinstance(obj, dict):
             for k, v in obj.items():
-                if k in ("src", "th") and isinstance(v, str) and v.startswith("img/"):
+                if k in ("src", "th") and isinstance(v, str) and (v.startswith("img/") or v.startswith("audio/")):
                     imgs.add(v)
                 else:
                     collect(v)

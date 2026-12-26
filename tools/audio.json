@@ -1,0 +1,26 @@
+{
+"bayon/1": {
+"src": "audio/bayon-1-3de5e8.m4a",
+"dur": 33.6,
+"text": "a985bdad01ea",
+"voice": 44
+},
+"bayon/2": {
+"src": "audio/bayon-2-06d989.m4a",
+"dur": 35.2,
+"text": "9d6df8eff843",
+"voice": 44
+},
+"bayon/3": {
+"src": "audio/bayon-3-b066f2.m4a",
+"dur": 32.5,
+"text": "9f03f45d7e8a",
+"voice": 44
+},
+"bayon/4": {
+"src": "audio/bayon-4-aa307b.m4a",
+"dur": 33.5,
+"text": "d625270e2078",
+"voice": 44
+}
+}

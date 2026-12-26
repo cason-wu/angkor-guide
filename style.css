@@ -280,3 +280,8 @@ a.ext::after{content:" ↗";font-size:.8em}
 .tiplist b{font-size:.9em;color:var(--mut)}
 .tiplist ul{margin:.2rem 0 0;padding-left:1.2rem;line-height:1.6}
 .storylink .ph{display:flex;align-items:center;justify-content:center}
+/* recorded audio: seek bar and time only in audio mode */
+.player{flex-wrap:wrap}
+#pl-seek,#pl-time{display:none}
+.player.audio #pl-seek{display:block;order:-1;flex:0 0 100%;width:100%;margin:0 0 .3rem;accent-color:#e9b26a}
+.player.audio #pl-time{display:block;font-size:12px;opacity:.8;white-space:nowrap}

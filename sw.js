@@ -1,4 +1,4 @@
-const VERSION='f2eceb4bd8';
+const VERSION='a51aecc418';
 const CACHE='angkor-'+VERSION;
 const CORE=["./", "app.js", "basemap.svg", "data.json", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest", "style.css", "precache.json"];
 self.addEventListener('install',e=>{
@@ -29,7 +29,7 @@ self.addEventListener('activate',e=>{
         const oc=await caches.open(k);
         for(const req of await oc.keys()){
           const path=new URL(req.url).pathname;
-          if(!path.includes('/img/')) continue;
+          if(!path.includes('/img/') && !path.includes('/audio/')) continue;
           if(keep && !keep.has(path)) continue;
           if(!(await cur.match(req,{ignoreSearch:true}))){
             const r=await oc.match(req);
@@ -45,6 +45,24 @@ self.addEventListener('activate',e=>{
 self.addEventListener('fetch',e=>{
   const req=e.request; if(req.method!=='GET') return;
   const url=new URL(req.url); if(url.origin!==location.origin) return;
+  // Audio: Safari asks for byte ranges and needs 206 answers to play and seek,
+  // so serve ranges from the cached file (fetching the whole file once if needed).
+  const range=req.headers.get('range');
+  if(range && url.pathname.includes('/audio/')){
+    e.respondWith(caches.open(CACHE).then(async c=>{
+      let r=await c.match(url.pathname.replace(/^.*?\/audio\//,'audio/'),{ignoreSearch:true})||await c.match(req.url,{ignoreSearch:true});
+      if(!r){ try{ const n=await fetch(req.url); if(!n.ok) return n; await c.put(req.url,n.clone()); r=n; }catch(err){ return new Response('',{status:503}); } }
+      const buf=await r.arrayBuffer(), size=buf.byteLength;
+      const m=/bytes=(\d*)-(\d*)/.exec(range)||[];
+      let start=m[1]?parseInt(m[1],10):0, end=m[2]?parseInt(m[2],10):size-1;
+      if(!m[1]&&m[2]){ start=Math.max(0,size-parseInt(m[2],10)); end=size-1; }
+      end=Math.min(end,size-1);
+      if(start>end||start>=size) return new Response('',{status:416,headers:{'Content-Range':'bytes */'+size}});
+      return new Response(buf.slice(start,end+1),{status:206,headers:{'Content-Type':r.headers.get('Content-Type')||'audio/mp4',
+        'Content-Range':'bytes '+start+'-'+end+'/'+size,'Content-Length':String(end-start+1),'Accept-Ranges':'bytes'}});
+    }));
+    return;
+  }
   e.respondWith(caches.open(CACHE).then(async c=>{
     let r=await c.match(req,{ignoreSearch:true});
     if(!r && url.pathname.endsWith('/')) r=await c.match(url.pathname+'index.html');
