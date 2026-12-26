@@ -881,7 +881,8 @@
         s.spots.reduce(function (a, sp) { return a.concat(spotTexts(sp), sp.tips || []); }, []),
         (s.gems && s.gems.gems) || []);
       if (s.region === 'extra') h += '<div class="card pr"><b>照片出處</b><p>Wikimedia Commons，作者與授權在照片放大後點 ⓘ 查看。</p></div>';
-      if (PRACTICAL[s.slug]) h += '<div class="card pr"><b>現場訣竅</b><ul>' + PRACTICAL[s.slug].map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>';
+      var knack = (PRACTICAL[s.slug] || []).filter(function (t) { return !covered(t, said, 0.5); });
+      if (knack.length) h += '<div class="card pr"><b>現場訣竅</b><ul>' + knack.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>';
       var tipsLeft = sentencesOf(P['提醒']).filter(function (t) { return !covered(t, said); });
       if (tipsLeft.length) h += '<div class="card pr"><b>提醒</b><p>' + tipsLeft.join('') + '</p></div>';
       var finds = (P['現場找'] || []).filter(function (t) { return !covered(t, said); });
