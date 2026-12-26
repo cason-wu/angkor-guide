@@ -13,7 +13,16 @@
 
   // ---------------------------------------------------------------- TTS
   var synth = window.speechSynthesis, voice = null, rates = [1, 1.15, 0.85], ri = parseInt(localStorage.getItem('ri') || '0', 10) % 3;
-  var tts = { blocks: [], idx: -1, q: [], qi: 0, token: 0, paused: false, on: false };
+  var tts = { blocks: [], idx: -1, q: [], qi: 0, token: 0, paused: false, on: false, startQi: 0, id: '', label: '', pending: null, resume: null };
+  // keep the screen on while reading: iOS suspends speech when the screen sleeps
+  var wake = null;
+  function wakeOn() {
+    if (!navigator.wakeLock || wake || document.hidden) return;
+    navigator.wakeLock.request('screen').then(function (l) {
+      wake = l; l.addEventListener('release', function () { if (wake === l) wake = null; });
+    }).catch(function () {});
+  }
+  function wakeOff() { if (wake) { var l = wake; wake = null; l.release().catch(function () {}); } }
   var player = $('#player'), plLabel = $('#pl-label'), plPause = $('#pl-pause'), plRate = $('#pl-rate');
   function rateTxt() { return (rates[ri] === 1 ? '1.0' : rates[ri].toFixed(2)) + '×'; }
   plRate.textContent = rateTxt();
@@ -130,22 +139,47 @@
     var b = tts.blocks[tts.idx];
     if (b && b.classList) { b.classList.add('reading'); b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   }
+  function saveReadPos() {
+    try {
+      localStorage.setItem('readpos', JSON.stringify({ hash: location.hash, id: tts.id, label: tts.label,
+        idx: Math.max(0, tts.idx), qi: Math.max(0, tts.qi - 1), t: Date.now() }));
+    } catch (e) {}
+  }
   function next(my) {
     if (my !== tts.token) return;
+    if (document.hidden) { tts.pending = { idx: tts.idx, qi: tts.qi }; return; } // screen off: hold here, resume on return
     if (tts.qi >= tts.q.length) {
       tts.idx++;
       if (tts.idx >= tts.blocks.length) { stopTTS(); return; }
       var b = tts.blocks[tts.idx];
-      tts.q = chunks(clean(typeof b === 'string' ? b : b.textContent)); tts.qi = 0; mark();
-      if (!tts.q.length) { next(my); return; }
+      tts.q = chunks(clean(typeof b === 'string' ? b : b.textContent)); tts.qi = Math.min(tts.startQi || 0, tts.q.length); tts.startQi = 0; mark();
+      if (!tts.q.length || tts.qi >= tts.q.length) { next(my); return; }
     }
     var u = new SpeechSynthesisUtterance(tts.q[tts.qi++]);
     u.lang = voice ? vlang(voice) : 'zh-TW'; if (voice) u.voice = voice; u.rate = rates[ri];
     u.onend = function () { next(my); };
     u.onerror = function (e) { if (e.error !== 'interrupted' && e.error !== 'canceled') next(my); };
     synth.speak(u);
+    saveReadPos();
   }
-  function readEl(el, label) {
+  function resumeAt(idx, qi) {
+    tts.token++; synth.cancel(); if (synth.paused) synth.resume();
+    tts.idx = idx - 1; tts.q = []; tts.qi = 0; tts.startQi = qi; tts.pending = null; tts.paused = false;
+    plPause.textContent = '❚❚';
+    var my = tts.token; setTimeout(function () { next(my); }, 150);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (tts.on) saveReadPos(); return; }
+    if (!tts.on) return;
+    wakeOn();
+    if (tts.paused) return;
+    setTimeout(function () {
+      if (!tts.on || tts.paused) return;
+      if (tts.pending) { var p = tts.pending; resumeAt(p.idx, p.qi); return; }
+      if (!synth.speaking || synth.paused) resumeAt(tts.idx, Math.max(0, tts.qi - 1)); // restart the sentence that was cut off
+    }, 500);
+  });
+  function readEl(el, label, startIdx, startQi) {
     if (!synth) { toast('這個瀏覽器不支援朗讀'); return; }
     var blocks = $$('h2,h3,p,li,blockquote,td,.findbox', el).filter(function (x) {
       if (x.closest('figure') || x.closest('.rd') || x.textContent.trim().length <= 1) return false;
@@ -156,17 +190,41 @@
     });
     if (!blocks.length) blocks = [el];
     tts.token++; synth.cancel();
-    tts.blocks = blocks; tts.idx = -1; tts.q = []; tts.qi = 0; tts.paused = false; tts.on = true;
+    tts.blocks = blocks; tts.idx = Math.min(startIdx || 0, blocks.length - 1) - 1; tts.q = []; tts.qi = 0; tts.startQi = startQi || 0;
+    tts.paused = false; tts.on = true; tts.pending = null; tts.resume = null; tts.id = el.id || ''; tts.label = label;
     plLabel.innerHTML = ic('volume') + ' ' + esc(label); plPause.textContent = '❚❚'; player.hidden = false;
+    wakeOn();
     var my = tts.token; setTimeout(function () { next(my); }, 120);
   }
   function stopTTS() {
-    tts.token++; if (synth) synth.cancel(); tts.on = false; tts.idx = -1; mark(); player.hidden = true;
+    var was = tts.on || tts.resume;
+    tts.token++; if (synth) synth.cancel(); tts.on = false; tts.idx = -1; tts.pending = null; tts.resume = null; mark(); player.hidden = true;
+    wakeOff();
+    if (was) localStorage.removeItem('readpos'); // a reading that ended or was stopped leaves no resume point
+  }
+  // after iOS reloads the app: offer to continue the reading where it stopped
+  function offerResume() {
+    var rp = null; try { rp = JSON.parse(localStorage.getItem('readpos') || 'null'); } catch (e) {}
+    if (!rp || !rp.id || rp.hash !== location.hash || Date.now() - rp.t > 12 * 3600e3) return;
+    var el = document.getElementById(rp.id); if (!el) return;
+    tts.resume = rp;
+    plLabel.innerHTML = ic('volume') + ' 繼續朗讀：' + esc(rp.label || '');
+    plPause.textContent = '▶︎'; player.hidden = false;
   }
   plPause.onclick = function () {
+    if (!tts.on && tts.resume) {
+      var rp = tts.resume, el = document.getElementById(rp.id);
+      if (!el) { stopTTS(); return; }
+      for (var d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+      readEl(el, rp.label || '', rp.idx, rp.qi);
+      return;
+    }
     if (!tts.on) return;
-    if (tts.paused) { synth.resume(); tts.paused = false; plPause.textContent = '❚❚'; }
-    else { synth.pause(); tts.paused = true; plPause.textContent = '▶︎'; }
+    if (tts.paused) {
+      tts.paused = false; plPause.textContent = '❚❚'; wakeOn();
+      if (synth.paused && synth.speaking) synth.resume(); else resumeAt(tts.pending ? tts.pending.idx : tts.idx, tts.pending ? tts.pending.qi : Math.max(0, tts.qi - 1));
+    }
+    else { synth.pause(); tts.paused = true; plPause.textContent = '▶︎'; saveReadPos(); wakeOff(); }
   };
   $('#pl-stop').onclick = stopTTS;
   plRate.onclick = function () {
@@ -174,7 +232,7 @@
     restartReading();
   };
   $('#pl-voice').onclick = openVoiceSheet;
-  window.addEventListener('pagehide', function () { if (synth) synth.cancel(); });
+  window.addEventListener('pagehide', function () { if (tts.on) saveReadPos(); saveState(); if (synth) synth.cancel(); });
   document.addEventListener('click', function (e) {
     var gb = e.target.closest('[data-gem]');
     if (gb && location.hash.indexOf('/s/') > 0) {
@@ -941,6 +999,32 @@
     });
   }
 
+  // ---------------------------------------------------------------- page state
+  var restoring = false, stT = null;
+  function scroller() { var c = $('#car'); if (c) { var sl = c.querySelectorAll('.sl')[Math.round(c.scrollLeft / Math.max(1, c.clientWidth))]; return sl || null; } return null; }
+  function saveState() {
+    if (restoring || !D) return;
+    try {
+      var sc = scroller();
+      localStorage.setItem('state', JSON.stringify({ hash: location.hash || '#/', y: sc ? sc.scrollTop : window.scrollY, t: Date.now(),
+        open: $$('#app details').map(function (d, i) { return d.open ? i : -1; }).filter(function (i) { return i >= 0; }) }));
+    } catch (e) {}
+  }
+  function saveSoon() { clearTimeout(stT); stT = setTimeout(saveState, 250); }
+  document.addEventListener('scroll', saveSoon, true);
+  document.addEventListener('toggle', saveSoon, true);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) saveState(); });
+  var _replace = history.replaceState;
+  history.replaceState = function () { _replace.apply(history, arguments); saveSoon(); };
+  function restoreState(st) {
+    restoring = true;
+    var dl = $$('#app details');
+    (st.open || []).forEach(function (i) { if (dl[i]) dl[i].open = true; });
+    function apply() { var sc = scroller(); if (sc) sc.scrollTop = st.y || 0; else window.scrollTo(0, st.y || 0); }
+    requestAnimationFrame(apply); setTimeout(apply, 350); setTimeout(apply, 900);
+    setTimeout(function () { restoring = false; saveState(); }, 1200);
+  }
+
   // ---------------------------------------------------------------- router
   function route() {
     // close the settings sheet and any open photo viewer when the page changes
@@ -962,14 +1046,25 @@
     else if (h[0] === 'r' || h[0] === 'map') viewMap(h[1], h[2]);
     else viewMap();
   }
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', function () { route(); saveSoon(); });
 
   // ---------------------------------------------------------------- boot
   Promise.all([fetch('data.json').then(function (r) { return r.json(); }), fetch('basemap.svg').then(function (r) { return r.text(); }).catch(function () { return ''; })])
     .then(function (res) {
       D = res[0]; BM = res[1];
       D.sites.forEach(function (s) { BY[s.slug] = s; });
-    }).then(function () { route(); offline.init(); },
+    }).then(function () {
+      // reopened from the home screen (no hash) or reloaded by iOS: go back to the last page
+      var st = null; try { st = JSON.parse(localStorage.getItem('state') || 'null'); } catch (e) {}
+      var bare = !location.hash || location.hash === '#' || location.hash === '#/';
+      if (st && st.hash && Date.now() - st.t < 7 * 864e5 && (bare || st.hash === location.hash)) {
+        if (bare && st.hash !== '#/') _replace.call(history, null, '', st.hash);
+      } else st = null;
+      route();
+      if (st) restoreState(st);
+      offerResume();
+      offline.init();
+    },
       function () { app.innerHTML = '<div class="loading">載入失敗。第一次使用需要連上網路。</div>'; });
   if ('serviceWorker' in navigator) {
     // A new version takes over in the background; offer a one-tap reload
